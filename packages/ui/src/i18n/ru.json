@@ -485,6 +485,7 @@
   "detail.episodes": "ЭПИЗОДЫ",
   "detail.hiddenByLens": "скрыт фильтром",
   "detail.dashed": "пунктир = скрыто фильтром {lens}",
+  "detail.playableIn": "можно смотреть через ~{time}",
   "detail.playEpisode": "Смотреть {code}",
   "detail.episode.ready": "готово к просмотру",
   "detail.episode.downloading": "загружается",

@@ -135,6 +135,17 @@ export function episodeState(file: MediaFile, torrentActive: boolean): EpisodeSt
   return torrentActive && file.progress > 0 ? "downloading" : "queued";
 }
 
+/**
+ * The episode to offer next: the one after `last` (the file index played last) when it can play, else the first
+ * that can, else the one after `last` or the first wanted, so the caller can say when it will be ready.
+ */
+export function nextEpisode<F extends MediaFile>(episodes: EpisodeFile<F>[], last: number | null, canPlay: (e: EpisodeFile<F>) => boolean): EpisodeFile<F> | undefined {
+  const at = episodes.findIndex((e) => e.file.index === last);
+  const after = at >= 0 ? episodes[at + 1] : undefined;
+  if (after && canPlay(after)) return after;
+  return episodes.find(canPlay) ?? after ?? episodes.find((e) => e.file.wanted);
+}
+
 /** `S02E04`. */
 export const episodeCode = (e: Pick<Episode, "season" | "ep">) =>
   `S${String(e.season).padStart(2, "0")}E${String(e.ep).padStart(2, "0")}`;

@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { CheckCircle, Disc3, Edit3, Ellipsis, FileText, Film, Folder, FolderInput, FolderOpen, ImageOff, Link2, Pause, Play, Plus, Save, Tag, Trash, Trash2 } from "lucide-react";
+import { CheckCircle, Clock, Disc3, Edit3, Ellipsis, FileText, Film, Folder, FolderInput, FolderOpen, ImageOff, Link2, Pause, Play, Plus, Save, Tag, Trash, Trash2 } from "lucide-react";
 import { api, type FileInfo, type TorrentDetails } from "@torrentx/api-client";
 import { useUi } from "../../lib/context";
 import { age, bytes, duration, percent, rate, rowState, STATE_STYLE } from "../../lib/format";
 import { COMMAND_FOR_ACTION, type TorrentAction } from "../../lib/commands";
 import { extOf, fileClass, swarm } from "../../lib/detail";
+import { episodeCode, headNeed, mediaEpisodes, nextEpisode } from "../../lib/media";
+import { isLocal, lastPlayed } from "./usePlayback";
 
 interface HeroProps {
   d: TorrentDetails;
@@ -15,8 +17,11 @@ interface HeroProps {
   playHint: (file: FileInfo) => string | undefined;
 }
 
-const button = "flex items-center gap-[7px] rounded-[9px] border px-[13px] py-[9px] text-[12px] font-medium disabled:cursor-not-allowed disabled:opacity-40";
+const button = "flex h-[38px] items-center gap-[7px] rounded-[9px] border px-[13px] text-[12px] font-medium disabled:cursor-not-allowed disabled:opacity-40";
 const quiet = `${button} border-ui-border-strong bg-ui-surface-2 text-ui-text hover:border-ui-text-3`;
+/** An icon-only quiet button: a square as tall as the labelled ones. */
+const iconButton = `${quiet} w-[38px] justify-center !px-0`;
+const solid = `${button} border-ui-accent bg-ui-accent text-ui-bg hover:opacity-90`;
 /** As many as `HISTORY` in `DetailPage`. */
 const BARS = 96;
 const chip = "flex items-center gap-[4px] rounded-[6px] border border-ui-border bg-ui-surface-2 px-[7px] py-[2px] font-code text-[10px]";
@@ -33,19 +38,40 @@ export function Hero({ d, history, onAction, play, playHint }: HeroProps) {
   const largest = [...d.files].sort((a, b) => b.size - a.size)[0];
   const kind = largest ? fileClass(extOf(largest.path)) : "other";
   const Icon = kind === "video" ? Film : kind === "disc" ? Disc3 : FileText;
-  const playHere = kind === "video" ? largest : undefined;
-  const playWhy = playHere && playHint(playHere);
+  // A film plays its largest file; a season pack the episode after the last one played here.
+  const episodes = kind === "video" ? mediaEpisodes(d.files) : null;
+  const episode = episodes ? nextEpisode(episodes, lastPlayed(d.id), (e) => !playHint(e.file)) : undefined;
+  const media = kind === "video" ? (episode?.file ?? largest) : undefined;
+  const mediaWhy = media && playHint(media);
+  const done = d.progress >= 1;
+  // One solid action per state; the rest stay quiet or in the menu.
+  const primary: "play" | "resume" | "verify" | "reveal" | null =
+    (d.status === "error" || d.error) && !gate("verify")
+      ? "verify"
+      : media && !mediaWhy
+        ? "play"
+        : paused
+          ? "resume"
+          : !media && done && isLocal()
+            ? "reveal"
+            : null;
+  // Same test as `fileActionBlock`'s notReady: the engine streams and the head is still missing.
+  const need = media && !gate("stream") && media.progress < 1 ? headNeed(media) : 0;
+  const readiness = media && mediaWhy && !primary ? (need > 0 && d.downloadRate > 0 ? t("detail.playableIn", { time: duration(Math.ceil(need / d.downloadRate)) }) : mediaWhy) : null;
   const of = (have: number, total: number | null) => (total === null ? String(have) : t("detail.of", { n: have, m: total }));
-  const stats: [string, string, string?][] = [
-    [percent(d.progress), t("detail.stat.progress"), "text-ui-accent"],
-    [t("detail.transferred", { have: bytes(d.size * d.progress), total: bytes(d.size) }), t("detail.stat.transferred")],
-    [d.progress >= 1 ? "—" : d.etaSecs == null ? "∞" : duration(d.etaSecs), t("detail.stat.eta")],
-    [`↓ ${rate(d.downloadRate).trim()}`, t("detail.stat.down"), "text-ui-accent"],
-    [`↑ ${rate(d.uploadRate).trim()}`, t("detail.stat.up"), "text-ui-cyan"],
-    [of(d.seeds, known.seeds), t("detail.stat.seeds"), "text-ui-text-2"],
-    [of(d.peers, known.leechers), t("detail.stat.peers"), "text-ui-text-2"],
-    [d.ratio == null ? "—" : d.ratio.toFixed(2), t("detail.stat.ratio"), "text-ui-text-2"],
-  ];
+  // Tiles that cannot change in this state are left out: no ETA or ↓ once complete, no rates while paused.
+  const stats = (
+    [
+      [percent(d.progress), t("detail.stat.progress"), "text-ui-accent"],
+      [t("detail.transferred", { have: bytes(d.size * d.progress), total: bytes(d.size) }), t("detail.stat.transferred")],
+      !done && [d.etaSecs == null ? "∞" : duration(d.etaSecs), t("detail.stat.eta")],
+      !done && !paused && [`↓ ${rate(d.downloadRate).trim()}`, t("detail.stat.down"), "text-ui-accent"],
+      !paused && [`↑ ${rate(d.uploadRate).trim()}`, t("detail.stat.up"), "text-ui-cyan"],
+      [of(d.seeds, known.seeds), t("detail.stat.seeds"), "text-ui-text-2"],
+      [of(d.peers, known.leechers), t("detail.stat.peers"), "text-ui-text-2"],
+      [d.ratio == null ? "—" : d.ratio.toFixed(2), t("detail.stat.ratio"), "text-ui-text-2"],
+    ] as const
+  ).filter((x) => x !== false) as [string, string, string?][];
   const peak = Math.max(...history, 1);
   const bars = [...Array(Math.max(BARS - history.length, 0)).fill(0), ...history.slice(-BARS)];
   const menuItem = "flex w-full items-center gap-[8px] px-[10px] py-[6px] text-left text-[12px] text-ui-text-2 hover:bg-ui-surface-2 hover:text-ui-text disabled:opacity-40";
@@ -102,21 +128,46 @@ export function Hero({ d, history, onAction, play, playHint }: HeroProps) {
           </div>
           {d.error && <p className="font-code text-[11px] text-ui-red">{d.error}</p>}
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-[7px] max-md:w-full">
-          <button data-command={paused ? "sel.resume" : "sel.pause"} className={`${button} border-ui-accent bg-ui-accent text-ui-bg hover:opacity-90`} onClick={() => onAction(paused ? "resume" : "pause")}>
+        {/* Narrow: the menu hangs from the whole (wrapping) action row, so it never runs off the left edge. */}
+        <div className="relative flex shrink-0 flex-wrap items-center gap-[7px] max-md:w-full">
+          {primary === "play" && media && (
+            <button className={solid} title={media.path} onClick={() => play(media)}>
+              <Play size={14} /> {episode ? t("detail.playEpisode", { code: episodeCode(episode) }) : t("player.play")}
+            </button>
+          )}
+          {primary === "verify" && (
+            <button data-command="sel.verify" className={solid} onClick={() => onAction("verify")}>
+              <CheckCircle size={14} /> {t("action.verify")}
+            </button>
+          )}
+          {primary === "reveal" && (
+            <button data-command="sel.reveal" className={solid} onClick={() => onAction("reveal")}>
+              <FolderOpen size={14} /> {t("action.reveal")}
+            </button>
+          )}
+          {readiness && (
+            <span className="flex items-center gap-[6px] px-[4px] font-code text-[11px] text-ui-text-2">
+              <Clock size={13} /> {readiness}
+            </span>
+          )}
+          <button data-command={paused ? "sel.resume" : "sel.pause"} className={primary === "resume" ? solid : quiet} onClick={() => onAction(paused ? "resume" : "pause")}>
             {paused ? <Play size={14} /> : <Pause size={14} />} {t(paused ? "action.resume" : "action.pause")}
           </button>
-          <button data-command="sel.verify" className={quiet} disabled={!!gate("verify")} title={gate("verify")} onClick={() => onAction("verify")}>
-            <CheckCircle size={14} /> {t("detail.verify")}
+          {primary !== "verify" && (
+            <button data-command="sel.verify" className={iconButton} disabled={!!gate("verify")} title={gate("verify") ?? t("action.verify")} aria-label={t("action.verify")} onClick={() => onAction("verify")}>
+              <CheckCircle size={14} />
+            </button>
+          )}
+          {primary !== "reveal" && (
+            <button data-command="sel.reveal" className={iconButton} title={t("action.reveal")} aria-label={t("action.reveal")} onClick={() => onAction("reveal")}>
+              <FolderOpen size={14} />
+            </button>
+          )}
+          <button data-command="sel.remove" className={iconButton} title={t("action.remove")} aria-label={t("action.remove")} onClick={() => onAction("remove")}>
+            <Trash2 size={14} className="text-ui-red" />
           </button>
-          <button data-command="sel.reveal" className={quiet} onClick={() => onAction("reveal")}>
-            <FolderOpen size={14} /> {t("detail.reveal")}
-          </button>
-          <button data-command="sel.remove" className={`${button} border-ui-red bg-ui-red-soft text-ui-red hover:bg-ui-red/20`} onClick={() => onAction("remove")}>
-            <Trash2 size={14} /> {t("action.remove")}
-          </button>
-          <div className="relative">
-            <button className={`${quiet} !px-[9px]`} aria-label={t("detail.more")} aria-expanded={menu} onClick={() => setMenu(!menu)}>
+          <div className="md:relative">
+            <button className={iconButton} aria-label={t("detail.more")} aria-expanded={menu} onClick={() => setMenu(!menu)}>
               <Ellipsis size={14} />
             </button>
             {menu && (
@@ -159,17 +210,6 @@ export function Hero({ d, history, onAction, play, playHint }: HeroProps) {
           <span className={`absolute inset-y-0 w-[2px] ${style.dot}`} style={{ left: `min(${d.progress * 100}%, calc(100% - 2px))` }} />
         </div>
         <div className="flex flex-wrap items-end gap-[8px]">
-          {playHere && (
-            // Play sits on the progress: an unfinished file starts once its head is in.
-            <button
-              className={`${button} self-stretch border-ui-accent bg-ui-accent text-ui-bg hover:opacity-90`}
-              disabled={!!playWhy}
-              title={playWhy ?? playHere.path}
-              onClick={() => play(playHere)}
-            >
-              <Play size={14} /> {t(playHere.progress >= 1 || playWhy ? "player.play" : "player.ready")}
-            </button>
-          )}
           {stats.map(([value, label, tone], i) => (
             <div key={label} className="flex flex-col gap-[2px] rounded-[8px] bg-ui-bg/85 px-[10px] py-[6px]">
               <span className={`whitespace-nowrap font-code font-semibold tabular-nums ${i === 0 ? "text-[24px]" : "text-[14px]"} ${tone ?? "text-ui-text"}`}>{value}</span>

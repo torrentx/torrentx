@@ -485,6 +485,7 @@
   "detail.episodes": "EPISODES",
   "detail.hiddenByLens": "hidden by the lens",
   "detail.dashed": "dashed = hidden by the lens {lens}",
+  "detail.playableIn": "playable in ~{time}",
   "detail.playEpisode": "Play {code}",
   "detail.episode.ready": "ready to play",
   "detail.episode.downloading": "downloading",

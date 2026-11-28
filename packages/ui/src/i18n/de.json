@@ -485,6 +485,7 @@
   "detail.episodes": "EPISODEN",
   "detail.hiddenByLens": "vom Filter ausgeblendet",
   "detail.dashed": "gestrichelt = durch {lens} ausgeblendet",
+  "detail.playableIn": "abspielbar in ~{time}",
   "detail.playEpisode": "{code} abspielen",
   "detail.episode.ready": "bereit",
   "detail.episode.downloading": "lädt",

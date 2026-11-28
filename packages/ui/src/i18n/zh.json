@@ -485,6 +485,7 @@
   "detail.episodes": "剧集",
   "detail.hiddenByLens": "已被筛选隐藏",
   "detail.dashed": "虚线 = 被 {lens} 隐藏",
+  "detail.playableIn": "约 {time} 后可播放",
   "detail.playEpisode": "播放 {code}",
   "detail.episode.ready": "可以播放",
   "detail.episode.downloading": "下载中",

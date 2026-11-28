@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Activity, Calendar, Clock, Download, FileText, Globe, HardDrive, Hash, MessageSquare, Share2, Trash, Upload, User, Users } from "lucide-react";
+import { Activity, Calendar, FileText, Globe, HardDrive, Hash, MessageSquare, Trash, Upload, User, Users } from "lucide-react";
 import type { Torrent } from "@torrentx/api-client";
 import { useUi } from "../../lib/context";
 import { useDetails } from "../../lib/hooks";
-import { bytes, eta, percent, pieceCells, rate } from "../../lib/format";
+import { bytes, pieceCells } from "../../lib/format";
 import { SECTIONS, type Section } from "../../lib/detail";
 import type { TorrentAction } from "../../lib/commands";
 import { Hero } from "./Hero";
@@ -125,10 +125,7 @@ export function DetailPage({ id, section, onSection, onAction, onError, onPollEr
             <div>
               <Item icon={<Activity size={13} />} label={t("details.status")} value={d.error ? `${t(`state.${d.status}`)}: ${d.error}` : t(`state.${d.status}`)} />
               <Item icon={<FileText size={13} />} label={t("details.totalSize")} value={`${bytes(d.size)} · ${t("detail.wantedSize", { size: bytes(d.wantedSize) })}`} />
-              <Item icon={<Download size={13} />} label={t("details.downloaded")} value={`${bytes(d.downloaded)} (${percent(d.progress)})`} />
               <Item icon={<Upload size={13} />} label={t("details.uploaded")} value={bytes(d.uploaded)} />
-              <Item icon={<Share2 size={13} />} label={t("details.ratio")} value={d.ratio == null ? "—" : d.ratio.toFixed(2)} />
-              <Item icon={<Users size={13} />} label={t("details.seedsPeers")} value={`${d.seeds} / ${d.peers}`} />
               <Item icon={<Calendar size={13} />} label={t("details.added")} value={date(d.addedAt)} />
               <Item icon={<User size={13} />} label={t("details.createdBy")} value={d.createdBy ?? "—"} />
               <Item icon={<Calendar size={13} />} label={t("details.createdAt")} value={date(d.createdAt)} />
@@ -137,9 +134,6 @@ export function DetailPage({ id, section, onSection, onAction, onError, onPollEr
             <div>
               <Item icon={<HardDrive size={13} />} label={t("details.savePath")} value={d.savePath} />
               <Item icon={<Hash size={13} />} label={t("details.hash")} value={d.id} />
-              <Item icon={<Clock size={13} />} label={t("details.eta")} value={d.status === "paused" ? t("state.paused") : eta(d)} />
-              <Item icon={<Download size={13} />} label={t("details.downloadSpeed")} value={rate(d.downloadRate).trim()} />
-              <Item icon={<Upload size={13} />} label={t("details.uploadSpeed")} value={rate(d.uploadRate).trim()} />
               <Item icon={<FileText size={13} />} label={t("details.piecesInfo")} value={d.pieces && d.pieceSize ? `${d.pieces} × ${bytes(d.pieceSize)}` : "—"} />
               <Item icon={<Users size={13} />} label={t("details.availability")} value={d.availability == null ? "—" : d.availability.toFixed(2)} />
               <Item icon={<Trash size={13} />} label={t("details.wasted")} value={d.wasted == null ? "—" : bytes(d.wasted)} />

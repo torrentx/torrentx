@@ -485,6 +485,7 @@
   "detail.episodes": "ÉPISODES",
   "detail.hiddenByLens": "masqué par le filtre",
   "detail.dashed": "pointillés = masqués par {lens}",
+  "detail.playableIn": "lecture possible dans ~{time}",
   "detail.playEpisode": "Lire {code}",
   "detail.episode.ready": "prêt",
   "detail.episode.downloading": "téléchargement",

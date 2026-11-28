@@ -9,6 +9,18 @@ import { Player } from "./Player";
 /** The browser runs on the machine that runs TorrentX: open / reveal can work. */
 export const isLocal = () => ["localhost", "127.0.0.1", "[::1]", "::1"].includes(window.location.hostname) || "__TAURI_INTERNALS__" in window;
 
+const LAST_PLAYED = (id: string) => `torrentx.lastPlayed.${id}`;
+
+/** The file index last played from this browser, for "next episode"; null when none or storage is blocked. */
+export function lastPlayed(id: string): number | null {
+  try {
+    const v = localStorage.getItem(LAST_PLAYED(id));
+    return v === null ? null : Number(v);
+  } catch {
+    return null;
+  }
+}
+
 interface Playback {
   /** Why Play cannot run for this file, or undefined when it can. */
   hint: (file: FileInfo) => string | undefined;
@@ -48,6 +60,11 @@ export function usePlayback(d: TorrentDetails | null | undefined, onNotice: (mes
       .then(() => onNotice(t("detail.streamCopied")), onError);
   const play = (file: FileInfo) => {
     if (!d) return;
+    try {
+      localStorage.setItem(LAST_PLAYED(d.id), String(file.index));
+    } catch {
+      // Private window or blocked storage: "next episode" falls back to the first playable one.
+    }
     if (!stream && INLINE_EXT.has(extOf(file.path))) {
       api.streamFile(d.id, file.index).then((path) => setPlaying({ file, path }), onError);
     } else external(file);

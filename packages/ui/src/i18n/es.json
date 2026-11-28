@@ -485,6 +485,7 @@
   "detail.episodes": "EPISODIOS",
   "detail.hiddenByLens": "oculto por el filtro",
   "detail.dashed": "discontinuo = oculto por {lens}",
+  "detail.playableIn": "reproducible en ~{time}",
   "detail.playEpisode": "Reproducir {code}",
   "detail.episode.ready": "listo",
   "detail.episode.downloading": "descargando",

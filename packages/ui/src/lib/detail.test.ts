@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { evaluate, FILE_SCOPE, parse, PEER_SCOPE, TRACKER_SCOPE } from "@torrentx/query";
 import { fileActionBlock, fileClass, FILE_ACTIONS, fileKind, fileRow, fileTree, treeLines, type FileRow, joinPath, peerRow, swarm, trackerRow, trackerStatus, webSeedRow } from "./detail.ts";
-import { episodeCode, episodeState, headNeed, mediaEpisodes, parseEpisode, qualityTags } from "./media.ts";
+import { episodeCode, episodeState, headNeed, mediaEpisodes, nextEpisode, parseEpisode, qualityTags } from "./media.ts";
 
 test("episodes: codes, quality tags, titles only when named", () => {
   const e = parseEpisode("Arcane.S02/Arcane.S02E04.2160p.NF.WEB-DL.DDP5.1.Atmos.DV.HDR10.H.265-FLUX.mkv")!;
@@ -18,6 +18,16 @@ test("episodes: codes, quality tags, titles only when named", () => {
   assert.equal(parseEpisode("Movie - 2019.mkv"), null);
   assert.equal(episodeCode({ season: 2, ep: 4 }), "S02E04");
   assert.deepEqual(qualityTags("Movie.1080p.BluRay.x264.DD5.1"), ["1080p", "DD5.1"]);
+});
+
+test("next episode follows the last played one when it can play", () => {
+  const f = (index: number, path: string, progress = 1) => ({ index, path, size: 1, progress, wanted: true });
+  const eps = mediaEpisodes([f(0, "Show.S01E01.mkv"), f(1, "Show.S01E02.mkv"), f(2, "Show.S01E03.mkv", 0)])!;
+  const done = (e: (typeof eps)[number]) => e.file.progress >= 1;
+  assert.equal(nextEpisode(eps, null, done)?.ep, 1, "first visit: the lowest playable");
+  assert.equal(nextEpisode(eps, 0, done)?.ep, 2, "the one after the last played");
+  assert.equal(nextEpisode(eps, 1, done)?.ep, 1, "next not ready: the lowest playable");
+  assert.equal(nextEpisode(eps, 1, () => false)?.ep, 3, "none ready: the next one, to say when");
 });
 
 test("media mode needs two episodes of one show", () => {
