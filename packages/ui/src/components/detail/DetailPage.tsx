@@ -87,7 +87,6 @@ export function DetailPage({ id, section, onSection, onAction, onError, onPollEr
           </button>
         ))}
         <span className="flex-1" />
-        <span className="hidden pb-[8px] font-code text-[9px] text-ui-text-3 xl:block">{t("detail.sectionNote")}</span>
       </nav>
       <div className="flex flex-col bg-ui-surface">
         {section === "files" && <FilesSection d={d} query={query} onQuery={setQuery} onError={onError} onNotice={onNotice} focusFile={focusFile} onFocused={onFocused} play={playback.play} playHint={playback.hint} />}

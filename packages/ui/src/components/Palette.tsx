@@ -319,7 +319,7 @@ export function Palette(props: PaletteProps) {
       ].filter((s) => s.rows.length > 0);
     }
     if (mode.kind === "command") {
-      return [{ id: "actions", label: t("palette.actions"), right: t("palette.actionsHint"), rows: matchingCommands(mode.text).map(commandRow) }];
+      return [{ id: "actions", label: t("palette.actions"), rows: matchingCommands(mode.text).map(commandRow) }];
     }
     if (mode.kind === "jump") {
       const needle = mode.text;
@@ -849,7 +849,6 @@ export function Palette(props: PaletteProps) {
             {plain && !queryMode && mode.kind !== "draft" && hint("@ ␣", t("palette.filesShortcut"))}
             {plain && !queryMode && mode.kind !== "draft" && hint(":", t("palette.fieldsShortcut"))}
             <span className="flex-1" />
-            <span className="hidden truncate font-code text-[10px] text-ui-text-3 xl:block">{t("palette.brand")}</span>
           </div>
           </>
         )}

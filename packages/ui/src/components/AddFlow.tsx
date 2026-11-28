@@ -295,7 +295,6 @@ export function AddFlow({ source, state, canPreview, library, settings, diskFree
           {tab("options", t("addflow.options"))}
           {tab("advanced", t("addflow.advanced"))}
           <span className="flex-1" />
-          <span className="hidden font-code text-[9px] text-ui-text-3 md:block">{t("addflow.sharedNote")}</span>
         </div>
       )}
       {body}

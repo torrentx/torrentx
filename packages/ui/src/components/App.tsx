@@ -24,7 +24,7 @@ import { TorrentList } from "./TorrentList";
 import { Terminal } from "./Terminal";
 import { StatusBar } from "./StatusBar";
 import { SettingsSearch } from "./settings/SettingsSearch";
-import { RemoveDialog } from "./RemoveDialog";
+import { RemoveDialog, type Restorable } from "./RemoveDialog";
 import { PromptDialog } from "./Modal";
 import { TagPicker } from "./TagPicker";
 import { Login } from "./Login";
@@ -144,6 +144,8 @@ export function App() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [renameRequest, setRenameRequest] = useState(0);
   const [removing, setRemoving] = useState<{ torrents: Torrent[]; erase: boolean } | null>(null);
+  /** Torrents just removed with their data kept; "Undo" adds them back. */
+  const [removed, setRemoved] = useState<Restorable[]>([]);
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [picker, setPicker] = useState<{ torrents: Torrent[]; anchor: DOMRect | null } | null>(null);
   const [terminalOpen, setTerminalOpen] = useState(false);
@@ -726,6 +728,28 @@ export function App() {
             </button>
           </div>
         )}
+        {removed.length > 0 && (
+          <div className={banner} role="status">
+            <span className="flex-1 break-all">
+              {t("remove.done", { name: removed.length === 1 ? removed[0].name : t("remove.many", { n: removed.length }) })}
+            </span>
+            <button
+              onClick={() => {
+                const restore = removed;
+                setRemoved([]);
+                void Promise.all(restore.map((x) => api.addUri(x.uri, { savePath: x.savePath })))
+                  .then(refresh)
+                  .catch(handleError);
+              }}
+              className="underline hover:text-ui-text"
+            >
+              {t("save.undo")}
+            </button>
+            <button onClick={() => setRemoved([])} aria-label={t("common.dismiss")} className="hover:text-ui-text">
+              <X size={14} />
+            </button>
+          </div>
+        )}
         {notice && (
           <div className={banner}>
             <span className="flex-1 break-all">{notice}</span>
@@ -740,6 +764,9 @@ export function App() {
           <TorrentList
             torrents={visible}
             all={list}
+            loading={torrents.data === null && !torrents.error}
+            onAdd={() => pickRef.current?.click()}
+            onPaste={() => setPalette({ input: "" })}
             tabAst={tabAst}
             tabError={scopeParsed ? scopeParsed.error : tabParsed.error}
             tabQuery={activeTab?.query ?? ""}
@@ -867,7 +894,8 @@ export function App() {
             torrents={removing.torrents}
             deleteData={removing.erase}
             onClose={() => setRemoving(null)}
-            onRemoved={() => {
+            onRemoved={(restorable) => {
+              setRemoved(restorable);
               const gone = new Set(removing.torrents.map((row) => row.id));
               setSelection((current) => current.filter((id) => !gone.has(id)));
               if (detailView && gone.has(detailView.id)) navigate(tabId, true);

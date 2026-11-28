@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { AlertTriangle, Check, Funnel, FunnelX, Search, TriangleAlert, Undo2, Columns3Cog } from "lucide-react";
+import { AlertTriangle, Check, FilePlus, Funnel, FunnelX, Inbox, Link2, LoaderCircle, Search, TriangleAlert, Undo2, Columns3Cog } from "lucide-react";
 import type { Torrent } from "@torrentx/api-client";
 import { chips, evaluate, type Field, type Node, type ParseError, type SortKey } from "@torrentx/query";
 import { useUi } from "../lib/context";
@@ -15,6 +15,12 @@ import { TorrentRow } from "./TorrentRow";
 import type { TorrentAction } from "../lib/commands";
 
 interface TorrentListProps {
+  /** No list response yet (and no error): an empty `all` means "not loaded", not "no torrents". */
+  loading: boolean;
+  /** Empty library: pick a .torrent file. */
+  onAdd: () => void;
+  /** Empty library: open Spotlight to paste a magnet. */
+  onPaste: () => void;
   /** Left-to-right column order (header and rows). */
   columns: Column[];
   onColumns: (order: Column[]) => void;
@@ -75,8 +81,16 @@ function EmptyFrame({ icon, title, sub, children }: { icon: ReactNode; title: st
 
 /** Why the list is empty: never a bare "no results". */
 function ZeroResults(props: TorrentListProps) {
-  const { all, tabAst, tabError, tabQuery, tabName, fuzzy, lensAst, lens, onLens, onOpenBuilder, onSearchAll } = props;
+  const { all, loading, onAdd, onPaste, tabAst, tabError, tabQuery, tabName, fuzzy, lensAst, lens, onLens, onOpenBuilder, onSearchAll } = props;
   const { t } = useUi();
+  if (loading) {
+    return (
+      <div role="status" className="flex items-center justify-center gap-[8px] py-[70px] font-code text-[12px] text-ui-text-3">
+        <LoaderCircle size={14} className="animate-spin motion-reduce:animate-none" />
+        {t("list.loading")}
+      </div>
+    );
+  }
   if (tabError || !tabAst) {
     return (
       <EmptyFrame icon={<AlertTriangle size={24} className="text-ui-red" />} title={t("zero.badTab")}>
@@ -89,7 +103,18 @@ function ZeroResults(props: TorrentListProps) {
     );
   }
   if (all.length === 0) {
-    return <EmptyFrame icon={<Search size={24} />} title={t("list.empty")} />;
+    return (
+      <EmptyFrame icon={<Inbox size={24} />} title={t("list.empty")} sub={t("list.emptySub")}>
+        <div className="flex flex-wrap items-center justify-center gap-[8px]">
+          <button type="button" data-command="torrent.add" onClick={onAdd} className={primary}>
+            <FilePlus size={14} /> {t("list.addFile")} <CommandKeys id="torrent.add" tone="text-ui-bg/70" />
+          </button>
+          <button type="button" data-command="palette.open" onClick={onPaste} className={secondary}>
+            <Link2 size={14} /> {t("list.pasteMagnet")}
+          </button>
+        </div>
+      </EmptyFrame>
+    );
   }
   const now = Date.now() / 1000;
   const inTab = all.filter((row) => evaluate(tabAst, row, now));
@@ -175,7 +200,6 @@ function ZeroResults(props: TorrentListProps) {
           <CommandKeys id="palette.open" tone="text-ui-text-3" />
         </button>
       </div>
-      <p className="max-w-[560px] text-center font-code text-[10px] text-ui-text-3">{t("zero.rule")}</p>
     </EmptyFrame>
   );
 }
