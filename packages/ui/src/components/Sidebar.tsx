@@ -22,7 +22,6 @@ import {
   Plus,
   RefreshCw,
   Save,
-  Search,
   Tv,
   type LucideIcon,
 } from "lucide-react";
@@ -34,7 +33,7 @@ import { ALL_TAB } from "../lib/route";
 import { isTauri } from "../lib/window";
 import { WindowControlsSpace } from "./WindowControls";
 import { commandById } from "../lib/commands";
-import { IS_MAC, keyCaps, usableKeys } from "../lib/keymap";
+import { usableKeys } from "../lib/keymap";
 import { KeyCaps } from "./KeyCaps";
 
 /** The first binding of a command that works here (browsers reserve ⌘T). */
@@ -252,7 +251,6 @@ interface SidebarProps extends TabActions {
   lensCount: number | null;
   stats: Stats | null;
   onCreate: () => void;
-  onTrigger: () => void;
   /** Null when there is no lens to save. */
   onSaveLens: (() => void) | null;
   /** Rename the active tab in place; bumped per request. */
@@ -262,12 +260,11 @@ interface SidebarProps extends TabActions {
 const sectionLabel = "px-[8px] pb-[4px] pt-[10px] font-code text-[9px] tracking-[1.2px] text-ui-text-3";
 const footButton = "flex w-full items-center gap-[7px] rounded-[9px] border px-[9px] py-[8px] text-[12px] font-medium";
 
-export function Sidebar({ tabs, activeId, counts, errors, lensCount, stats, onCreate, onTrigger, onSaveLens, renameRequest, ...actions }: SidebarProps) {
+export function Sidebar({ tabs, activeId, counts, errors, lensCount, stats, onCreate, onSaveLens, renameRequest, ...actions }: SidebarProps) {
   const { t } = useUi();
   const [menuId, setMenuId] = useState<string | null>(null);
   const [closedGroups, setClosedGroups] = useState<string[]>([]);
   const { pinned, smart, groups, adhoc } = sections(tabs);
-  const paletteKey = bindingOf("palette.open");
   const newTabKey = bindingOf("tab.new");
 
   const render = (list: Tab[]) =>
@@ -296,11 +293,6 @@ export function Sidebar({ tabs, activeId, counts, errors, lensCount, stats, onCr
         <WindowControlsSpace side="left" />
         <span className="flex-1 self-stretch" />
       </div>
-      <button data-command="palette.open" onClick={onTrigger} className="flex items-center gap-[8px] rounded-[10px] border border-ui-border bg-ui-surface-2 px-[10px] py-[9px] text-ui-text-3 hover:border-ui-border-strong">
-        <Search size={14} className="shrink-0" />
-        <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left text-[12px]">{t("sidebar.trigger")}</span>
-        {paletteKey && <span className="shrink-0 font-code text-[10px]">{keyCaps(paletteKey, IS_MAC).join(IS_MAC ? "" : "+")}</span>}
-      </button>
       <nav className="-mx-[2px] flex min-h-0 flex-1 flex-col gap-[4px] overflow-y-auto px-[2px]" aria-label={t("sidebar.tabs")}>
         <div className={sectionLabel}>{t("sidebar.pinned")}</div>
         {render(pinned)}

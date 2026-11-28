@@ -7,11 +7,15 @@ import {
     PanelLeftClose,
     PanelLeftOpen,
     Rows3,
+    Search,
     Settings,
     SquareTerminal
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { commandById } from "../lib/commands";
 import { useUi } from "../lib/context";
+import { IS_MAC, keyCaps, usableKeys } from "../lib/keymap";
+import { isTauri } from "../lib/window";
 import { KeyCaps } from "./KeyCaps";
 import { WindowControlsSpace } from "./WindowControls";
 
@@ -24,6 +28,8 @@ interface TopBarProps {
   /** Replaces the action buttons (the settings search). */
   trailing?: ReactNode;
   title: string;
+  /** Opens Spotlight; the trigger sits in the middle of the bar (hidden where `trailing` brings its own search). */
+  onOpenPalette: () => void;
   /** Predicates in the active lens; null without a lens. */
   lensCount: number | null;
   sidebarCollapsed: boolean;
@@ -46,8 +52,20 @@ const on = "border-ui-accent-line bg-ui-accent-soft text-ui-accent";
 
 // `data-tauri-drag-region="deep"`: the whole bar, texts included, drags the window and a double click
 // maximizes it; Tauri leaves buttons and inputs alone.
-export function TopBar({ crumb, trailing, title, lensCount, sidebarCollapsed, onExpandSidebar, onCollapseSidebar, compact, onToggleDensity, filterBarOpen, onToggleFilterBar, terminalOpen, onToggleTerminal, onOpenSettings, onLogout }: TopBarProps) {
+export function TopBar({ crumb, trailing, title, onOpenPalette, lensCount, sidebarCollapsed, onExpandSidebar, onCollapseSidebar, compact, onToggleDensity, filterBarOpen, onToggleFilterBar, terminalOpen, onToggleTerminal, onOpenSettings, onLogout }: TopBarProps) {
   const { t } = useUi();
+  const paletteKey = usableKeys(commandById("palette.open")?.keys ?? [], isTauri())[0];
+  // Between two flex-1 spacers: centered while both sides fit, and it never overlaps them.
+  const search = !trailing && (
+    <>
+      <button data-command="palette.open" onClick={onOpenPalette} title={t("sidebar.trigger")} className="flex shrink-0 items-center gap-[8px] rounded-[10px] border border-ui-border bg-ui-surface-2 px-[10px] py-[7px] text-ui-text-3 hover:border-ui-border-strong md:w-[340px] md:shrink">
+        <Search size={14} className="shrink-0" />
+        <span className="hidden min-w-0 flex-1 truncate whitespace-nowrap text-left text-[12px] md:block">{t("sidebar.trigger")}</span>
+        {paletteKey && <span className="hidden shrink-0 font-code text-[10px] md:block">{keyCaps(paletteKey, IS_MAC).join(IS_MAC ? "" : "+")}</span>}
+      </button>
+      <span className="flex-1 self-stretch" />
+    </>
+  );
   return (
     <header data-tauri-drag-region="deep" className="flex h-[54px] select-none shrink-0 items-center gap-[8px] border-b border-ui-border px-[10px] sm:gap-[10px] sm:px-[14px]">
       {sidebarCollapsed ? (
@@ -64,7 +82,7 @@ export function TopBar({ crumb, trailing, title, lensCount, sidebarCollapsed, on
       )}
       {crumb ? (
         <>
-          <button data-command="nav.back" onClick={crumb.onBack} className="flex shrink-0 items-center gap-[7px] rounded-[8px] border border-ui-border bg-ui-surface-2 px-[11px] py-[7px] hover:border-ui-border-strong" title={t("detail.backHint")}>
+          <button data-command="nav.back" onClick={crumb.onBack} className="flex shrink-0 items-center gap-[7px] rounded-[8px] border border-ui-border bg-ui-surface-2 px-[11px] py-[7px] hover:border-ui-border-strong" title={t("nav.back")}>
             <ChevronLeft size={14} className="text-ui-text-2" />
             <span className="max-w-[160px] truncate text-[12px] font-medium text-ui-text">{crumb.back}</span>
             <KeyCaps binding="Mod+[" tone="text-ui-text-3" />
@@ -76,7 +94,8 @@ export function TopBar({ crumb, trailing, title, lensCount, sidebarCollapsed, on
               {crumb.name}
             </span>
           </span>
-          <span className="hidden shrink-0 font-code text-[10px] text-ui-text-3 xl:block">{crumb.caption ?? t("detail.backHint")}</span>
+          {crumb.caption && <span className="hidden shrink-0 font-code text-[10px] text-ui-text-3 xl:block">{crumb.caption}</span>}
+          {search}
         </>
       ) : (
         <>
@@ -101,6 +120,7 @@ export function TopBar({ crumb, trailing, title, lensCount, sidebarCollapsed, on
         </>
       )}
       <span className="flex-1 self-stretch" />
+      {search}
         </>
       )}
       {trailing ?? (
