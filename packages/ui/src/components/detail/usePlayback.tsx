@@ -29,7 +29,8 @@ export function usePlayback(d: TorrentDetails | null | undefined, onNotice: (mes
   const stream = gate("stream");
 
   const hint = (file: FileInfo) => {
-    const need = headNeed(file);
+    // Play resumes the torrent and wants the file, so a paused torrent or skipped file must not wait for its head.
+    const need = d?.status === "paused" || !file.wanted ? 0 : headNeed(file);
     const why = fileActionBlock("play", { openFile: gate("openFile"), stream, local, done: file.progress >= 1, need });
     if (!why) return undefined;
     if (why === "engine") return t("caps.notSupported", { engine: caps?.engine ?? "" });

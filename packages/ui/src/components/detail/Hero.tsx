@@ -167,7 +167,7 @@ export function Hero({ d, history, onAction, play, playHint }: HeroProps) {
               title={playWhy ?? playHere.path}
               onClick={() => play(playHere)}
             >
-              <Play size={14} /> {playWhy && playHere.progress < 1 ? playWhy : t(playHere.progress >= 1 ? "player.play" : "player.ready")}
+              <Play size={14} /> {t(playHere.progress >= 1 || playWhy ? "player.play" : "player.ready")}
             </button>
           )}
           {stats.map(([value, label, tone], i) => (

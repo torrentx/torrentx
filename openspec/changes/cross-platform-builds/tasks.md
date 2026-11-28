@@ -17,7 +17,7 @@
 ## 4. Release workflow
 
 - [x] 4.1 Rewrite `.github/workflows/release.yml` per design decision 5 (`target`, read-only `desktop` / `server` builds via the package scripts uploading artifacts, `publish` as the only write job: Knope release or `nightly`, stable names, `SHA256SUMS.txt`); delete `build.yml` and `nightly.yml`; drop `assets` from `knope.toml`; verify with `actionlint` and `knope --validate`
-- [ ] 4.2 Switch `ci.yml` to the new scripts where it builds (`pnpm fetch:geoip` not needed for tests; keep `pnpm build:web`); verify `actionlint` and a green CI run on the PR
+- [x] 4.2 Switch `ci.yml` to the new scripts where it builds (`pnpm fetch:geoip` not needed for tests; keep `pnpm build:web`); verify `actionlint` and a green CI run on the PR
 - [ ] 4.3 Verify on `main` after merge: a push replaces the `nightly` pre-release at that commit with five installers and two server tarballs named `nightly`, plus `SHA256SUMS.txt`, and "Latest" is unchanged; delete the interim `tip` release (`gh release delete tip --cleanup-tag`)
 - [ ] 4.4 Verify the versioned path by merging the release PR: tag `vX.Y.Z`, changelog notes, versioned and stable-named assets, `sha256sum -c SHA256SUMS.txt` passes, `releases/latest/download/TorrentX-windows-x64.msi` downloads; re-running via `workflow_dispatch` with the tag does not duplicate assets
 
