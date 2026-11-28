@@ -13,8 +13,9 @@
   --ui-border: 35 43 40;
   --ui-border-strong: 54 66 61;
   --ui-text: 230 239 233;
-  --ui-text-2: 147 166 156;
-  --ui-text-3: 93 109 101;
+  /* text-3 clears 4.5:1 on every surface (5.1:1 on surface-2); text-2 stays a step above it. */
+  --ui-text-2: 172 189 180;
+  --ui-text-3: 133 150 141;
   --ui-amber: 227 179 65;
   --ui-amber-soft: 51 40 15;
   --ui-cyan: 69 200 216;
@@ -38,8 +39,8 @@
   --ui-border: 220 225 222;
   --ui-border-strong: 191 199 194;
   --ui-text: 15 20 19;
-  --ui-text-2: 88 99 94;
-  --ui-text-3: 139 149 143;
+  --ui-text-2: 62 71 67;
+  --ui-text-3: 96 106 100;
   --ui-amber: 138 96 0;
   --ui-amber-soft: 251 239 210;
   --ui-cyan: 11 115 131;

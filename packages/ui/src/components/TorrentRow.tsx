@@ -197,7 +197,9 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
   return (
     <div
       ref={rowRef}
+      id={`tx-row-${torrent.id}`}
       data-row={torrent.id}
+      role="option"
       aria-selected={isSelected}
       className={`group relative isolate ${menuOpen ? "z-20" : ""} flex w-full cursor-pointer select-none items-center gap-[10px] rounded-[10px] border px-[10px] ${compact ? "py-[5px]" : "py-[9px]"} ${isSelected ? "bg-ui-surface-2" : "hover:bg-ui-surface"} ${isCursor ? "border-ui-border-strong" : isSelected ? "border-ui-border" : "border-transparent"}`}
       onClick={onClick}
@@ -206,8 +208,8 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
       {torrent.cover && (
         // The cover, dimmed with the background the row has in each state so the cells keep their contrast.
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[10px]">
-          <img src={api.coverUrl(torrent.id, torrent.cover)} alt="" loading="lazy" className="h-full w-full object-cover" />
-          <div className={`absolute inset-0 ${isSelected ? "bg-ui-surface-2/80" : "bg-ui-bg/80 group-hover:bg-ui-surface/80"}`} />
+          <img src={api.coverUrl(torrent.id, torrent.cover)} alt="" loading="lazy" className="h-full w-full object-cover [mask-image:linear-gradient(to_right,black,transparent_55%)]" />
+          <div className={`absolute inset-0 ${isSelected ? "bg-ui-surface-2/90" : "bg-ui-bg/90 group-hover:bg-ui-surface/90"}`} />
         </div>
       )}
       {graph && (
@@ -218,6 +220,7 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
       )}
       <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${style.dot}`} />
       {order.map((column) => (widths[column] ? cloneElement(cells[column], { style: { width: widths[column], overflow: "hidden", textOverflow: "ellipsis" } }) : cells[column]))}
+      <span aria-hidden className="w-[14px] shrink-0" />
       {/* Quick actions float over the row's right end; data columns never move. */}
       <div
         className={`${menuOpen ? "flex" : "hidden group-hover:flex"} absolute right-[10px] items-center gap-[2px] rounded-[8px] border border-ui-border bg-ui-surface px-[4px] py-[3px] shadow-lg`}

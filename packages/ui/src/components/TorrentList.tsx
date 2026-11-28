@@ -251,6 +251,8 @@ export function TorrentList(props: TorrentListProps) {
             )}
           </button>
         ))}
+        {/* Room for the columns button, matched by the same spacer at the end of every row. */}
+        <span className="w-[14px] shrink-0" />
         <button
           data-command="columns.edit"
           className="absolute right-[4px] rounded-[5px] p-[2px] text-ui-text-3 hover:bg-ui-surface-2 hover:text-ui-text"
@@ -262,7 +264,16 @@ export function TorrentList(props: TorrentListProps) {
         </button>
         {columnsOpen && <ColumnsMenu order={columns} onOrder={onColumns} widths={widths} onWidths={onWidths} onClose={() => onColumnsOpen(false)} />}
       </div>
-      <div id="tx-list" className="min-h-0 flex-1 overflow-y-auto focus:outline-none" tabIndex={0} onKeyDown={onListKey} aria-label={t("list.label")}>
+      <div
+        id="tx-list"
+        className="min-h-0 flex-1 overflow-y-auto focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ui-accent-line"
+        tabIndex={0}
+        onKeyDown={onListKey}
+        aria-label={t("list.label")}
+        role={torrents.length > 0 ? "listbox" : undefined}
+        aria-multiselectable={torrents.length > 0 ? true : undefined}
+        aria-activedescendant={cursor && torrents.some((x) => x.id === cursor) ? `tx-row-${cursor}` : undefined}
+      >
         {!engineError && torrents.length === 0 ? (
           <ZeroResults {...props} />
         ) : (

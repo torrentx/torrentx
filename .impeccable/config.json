@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "packages/ui/src/components/detail/DetailPage.tsx"
+        ],
+        "createdAt": "2026-11-28T14:21:56.468Z",
+        "reason": "agent triage: border-b-2 underline on a rounded-t section tab, standard tab pattern, not a side-accent card"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "packages/ui/src/components/AddFlow.tsx"
+        ],
+        "createdAt": "2026-11-28T14:21:56.480Z",
+        "reason": "agent triage: border-b-2 underline on a rounded-t section tab, standard tab pattern, not a side-accent card"
+      }
+    ]
+  }
+}

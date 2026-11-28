@@ -74,7 +74,7 @@ export function DetailPage({ id, section, onSection, onAction, onError, onPollEr
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       {playback.overlay}
       <Hero d={d} history={history.down} onAction={(action) => onAction(d, action)} play={playback.play} playHint={playback.hint} />
-      <nav className="sticky top-0 z-10 flex shrink-0 items-center gap-[4px] border-b border-ui-border bg-ui-chrome px-[14px] pt-[9px]" aria-label={t("detail.sections")}>
+      <nav className="sticky top-0 z-10 flex shrink-0 items-center gap-[4px] overflow-x-auto border-b border-ui-border bg-ui-chrome px-[14px] pt-[9px] [&>button]:shrink-0 [&>button]:whitespace-nowrap" aria-label={t("detail.sections")}>
         {SECTIONS.map((s) => (
           <button
             key={s}

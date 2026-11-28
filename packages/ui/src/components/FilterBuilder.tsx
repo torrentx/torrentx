@@ -20,7 +20,7 @@ interface FilterBuilderProps {
   onClose: () => void;
 }
 
-const box = "relative flex items-center rounded-[7px] border bg-ui-surface-2 font-code text-[11px]";
+const box = "relative flex items-center rounded-[7px] border bg-ui-surface-2 font-code text-[11px] focus-within:border-ui-accent";
 
 /** A native select dressed as the canvas dropdown: value text + chevron. */
 function Select({ value, onChange, label, width, tone = "text-ui-text", children }: { value: string; onChange: (v: string) => void; label: string; width: string; tone?: string; children: ReactNode }) {

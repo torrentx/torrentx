@@ -1,5 +1,5 @@
 // Settings as a page: section rail, auto-saving rows, staged engine restarts, search in the top bar.
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AlertTriangle,
   Bell,
@@ -10,7 +10,6 @@ import {
   Info,
   Link2,
   ListOrdered,
-  Search,
   Settings as Cog,
   Shield,
   TableProperties,
@@ -19,9 +18,8 @@ import {
 import type { EngineKind, Settings } from "@torrentx/api-client";
 import { useUi } from "../../lib/context";
 import type { LeaveGuard } from "../../lib/route";
-import { deepLink, PATH_ROW, searchRows, SETTINGS_SECTIONS, type RowHit, type SettingsSection } from "../../lib/settings";
+import { deepLink, PATH_ROW, SETTINGS_SECTIONS, type SettingsSection } from "../../lib/settings";
 import type { Release } from "../../lib/updates";
-import { KeyCaps } from "../KeyCaps";
 import { Modal } from "../Modal";
 import { NetworkSection } from "./NetworkSection";
 import { Button } from "./rows";
@@ -151,21 +149,21 @@ export function SettingsPage(props: SettingsPageProps) {
   );
 
   return (
-    <div className="flex min-h-0 flex-1">
-      <nav className="flex w-[214px] shrink-0 flex-col gap-[2px] overflow-y-auto border-r border-ui-border bg-ui-chrome px-[10px] py-[12px]" aria-label={t("set.title")}>
+    <div className="flex min-h-0 flex-1 max-md:flex-col">
+      <nav className="flex w-[214px] shrink-0 flex-col gap-[2px] overflow-y-auto border-r border-ui-border bg-ui-chrome px-[10px] py-[12px] max-md:w-full max-md:flex-row max-md:overflow-x-auto max-md:border-b max-md:border-r-0 max-md:py-[8px]" aria-label={t("set.title")}>
         {SETTINGS_SECTIONS.map((id) => (
           <button
             key={id}
             onClick={() => onSection(id)}
             aria-current={id === section ? "page" : undefined}
-            className={`flex w-full items-center gap-[9px] rounded-[8px] border px-[10px] py-[8px] text-left text-[12.5px] ${id === section ? "border-ui-border bg-ui-surface font-semibold text-ui-text" : "border-transparent text-ui-text-2 hover:bg-ui-surface-2 hover:text-ui-text"}`}
+            className={`flex w-full items-center gap-[9px] rounded-[8px] border px-[10px] py-[8px] text-left text-[12.5px] max-md:w-auto max-md:shrink-0 max-md:whitespace-nowrap ${id === section ? "border-ui-border bg-ui-surface font-semibold text-ui-text" : "border-transparent text-ui-text-2 hover:bg-ui-surface-2 hover:text-ui-text"}`}
           >
             <span className={id === section ? "text-ui-accent" : "text-ui-text-3"}>{ICONS[id]}</span>
             {t(`set.section.${id}`)}
           </button>
         ))}
         <span className="flex-1" />
-        <div className="mt-[10px] flex flex-col gap-[5px] rounded-[9px] border border-ui-border bg-ui-surface-2 p-[11px]">
+        <div className="mt-[10px] flex flex-col gap-[5px] rounded-[9px] border border-ui-border bg-ui-surface-2 p-[11px] max-md:hidden">
           <span className="font-code text-[9px] tracking-[1.2px] text-ui-text-3">{t("set.engineBadge")}</span>
           <span className="break-all font-code text-[10px] text-ui-accent">
             {[caps?.engine, caps?.version].filter(Boolean).join(" ")} · {engine === "transmission" ? t("set.engine.remoteShort") : t("set.engine.embedded")}
@@ -173,7 +171,7 @@ export function SettingsPage(props: SettingsPageProps) {
           <span className="font-code text-[9px] leading-[13px] text-ui-text-3">{t("set.engine.capsNote")}</span>
         </div>
       </nav>
-      <div ref={body} className="flex min-w-0 flex-1 flex-col gap-[14px] overflow-y-auto px-[26px] py-[16px]">
+      <div ref={body} className="flex min-w-0 flex-1 flex-col gap-[14px] overflow-y-auto px-[12px] py-[16px] md:px-[26px]">
         {Object.keys(store.restart).length > 0 && !later && (
           <RestartBanner
             changes={store.restart}
@@ -265,89 +263,3 @@ function RestartBanner({ changes, saved, error, onLater, onRestart }: { changes:
     </div>
   );
 }
-
-/** "Search settings ⌘F": rows across every section; choosing one opens its section at that row. */
-export function SettingsSearch({ onPick }: { onPick: (hit: RowHit) => void }) {
-  const { t } = useUi();
-  const [query, setQuery] = useState("");
-  const [cursor, setCursor] = useState(0);
-  const input = useRef<HTMLInputElement>(null);
-  const hits = useMemo(
-    () =>
-      searchRows(query, (row) => ({
-        title: t(`set.${row.id}`, { types: "HTTP / SOCKS4" }),
-        desc: t(`set.${row.id}.desc`, { engine: "", age: "" }),
-        section: t(`set.section.${row.section}`),
-      })).slice(0, 8),
-    [query, t],
-  );
-  useEffect(() => {
-    // Page-local, like the palette's keys: only while the settings page is open.
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") {
-        e.preventDefault();
-        input.current?.focus();
-        input.current?.select();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-  const pick = (hit: RowHit | undefined) => {
-    if (!hit) return;
-    onPick(hit);
-    setQuery("");
-    input.current?.blur();
-  };
-  return (
-    <div className="relative w-[230px] shrink-0">
-      <label className="flex items-center gap-[7px] rounded-[8px] border border-ui-border bg-ui-surface-2 px-[10px] py-[7px] focus-within:border-ui-accent">
-        <Search size={13} className="shrink-0 text-ui-text-3" />
-        <input
-          ref={input}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setCursor(0);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowDown") setCursor((c) => Math.min(c + 1, hits.length - 1));
-            else if (e.key === "ArrowUp") setCursor((c) => Math.max(c - 1, 0));
-            else if (e.key === "Enter") pick(hits[cursor]);
-            else if (e.key === "Escape") {
-              setQuery("");
-              e.currentTarget.blur();
-            } else return;
-            e.preventDefault();
-          }}
-          placeholder={t("set.search")}
-          aria-label={t("set.search")}
-          className="min-w-0 flex-1 bg-transparent text-[12px] text-ui-text placeholder:text-ui-text-3 focus:outline-none"
-        />
-        {!query && <KeyCaps binding="Mod+F" tone="text-ui-text-3" />}
-      </label>
-      {query.trim() && (
-        <ul role="listbox" className="absolute right-0 top-[calc(100%+6px)] z-40 w-[340px] overflow-hidden rounded-[10px] border border-ui-border-strong bg-ui-surface py-[4px] shadow-lg">
-          {hits.length === 0 && <li className="px-[12px] py-[8px] text-[12px] text-ui-text-3">{t("set.search.none")}</li>}
-          {hits.map((hit, i) => (
-            <li key={hit.id} role="option" aria-selected={i === cursor}>
-              <button
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => pick(hit)}
-                onMouseEnter={() => setCursor(i)}
-                className={`flex w-full items-center gap-[10px] px-[12px] py-[7px] text-left ${i === cursor ? "bg-ui-surface-2" : ""}`}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[12px] text-ui-text">{hit.title}</span>
-                  <span className="block truncate text-[10.5px] text-ui-text-3">{hit.desc}</span>
-                </span>
-                <span className="shrink-0 font-code text-[10px] text-ui-text-3">{t(`set.section.${hit.section}`)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-

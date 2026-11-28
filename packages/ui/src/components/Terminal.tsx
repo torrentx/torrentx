@@ -65,7 +65,7 @@ export function Terminal({ onClose, onChanged }: { onClose: () => void; onChange
             className="flex-1 bg-transparent border-none outline-none text-ui-text focus:ring-0"
             autoFocus
           />
-          <span className="animate-caret-blink text-ui-text">▋</span>
+          <span className="animate-caret-blink motion-reduce:animate-none text-ui-text">▋</span>
         </div>
       </div>
       <div ref={terminalEndRef} />

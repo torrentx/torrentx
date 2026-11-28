@@ -181,7 +181,7 @@ export function FilesSection({ d, query, onQuery, onError, onNotice, focusFile =
         />
         <FileCells row={row} depth={depth} />
         <select
-          className={`w-[104px] shrink-0 rounded-[6px] border border-ui-border bg-ui-surface-2 px-[7px] py-[4px] font-code text-[10px] focus:outline-none ${PRIORITY_TONE[row.priority]}`}
+          className={`w-[104px] shrink-0 rounded-[6px] border border-ui-border bg-ui-surface-2 px-[7px] py-[4px] font-code text-[10px] focus:outline-none focus-visible:border-ui-accent ${PRIORITY_TONE[row.priority]}`}
           value={row.priority}
           aria-label={t("detail.col.priority")}
           onChange={(e) => setPriority(row, e.target.value as FilePriorityWord)}
@@ -227,7 +227,7 @@ export function FilesSection({ d, query, onQuery, onError, onNotice, focusFile =
           <MiniBar value={dir.done} tone={dir.wanted === "none" ? "bg-ui-text-3" : "bg-ui-accent"} />
         </span>
         <select
-          className={`w-[104px] shrink-0 rounded-[6px] border border-ui-border bg-ui-surface-2 px-[7px] py-[4px] font-code text-[10px] focus:outline-none ${priority ? PRIORITY_TONE[priority] : "text-ui-text-3"}`}
+          className={`w-[104px] shrink-0 rounded-[6px] border border-ui-border bg-ui-surface-2 px-[7px] py-[4px] font-code text-[10px] focus:outline-none focus-visible:border-ui-accent ${priority ? PRIORITY_TONE[priority] : "text-ui-text-3"}`}
           value={priority}
           aria-label={t("detail.col.priority")}
           onChange={(e) => setDirPriority(dir, e.target.value as FilePriorityWord)}

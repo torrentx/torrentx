@@ -148,7 +148,7 @@ export function AddFlow({ source, state, canPreview, library, settings, diskFree
   // The loading line keeps the panel's height while metadata resolves.
   const body = loading && !timedOut ? (
     <div className="flex h-[260px] items-center justify-center gap-[10px] font-code text-[11px] text-ui-text-3">
-      <span className="h-[6px] w-[6px] animate-pulse rounded-full bg-ui-accent" />
+      <span className="h-[6px] w-[6px] animate-pulse motion-reduce:animate-none rounded-full bg-ui-accent" />
       {t("addflow.resolving", { s: Math.floor(state.elapsed / 1000) })}
     </div>
   ) : !preview ? (
@@ -200,7 +200,7 @@ export function AddFlow({ source, state, canPreview, library, settings, diskFree
               title={filePriorityHint}
               value={filePriority[file.index] ?? "normal"}
               onChange={(e) => setFilePriority({ ...filePriority, [file.index]: e.target.value as Priority })}
-              className="w-[96px] shrink-0 rounded-[6px] border border-ui-border bg-ui-surface-2 px-[7px] py-[4px] font-code text-[10px] text-ui-text-2 focus:outline-none disabled:opacity-40"
+              className="w-[96px] shrink-0 rounded-[6px] border border-ui-border bg-ui-surface-2 px-[7px] py-[4px] font-code text-[10px] text-ui-text-2 focus:outline-none focus-visible:border-ui-accent disabled:opacity-40"
             >
               {(["low", "normal", "high"] as Priority[]).map((p) => (
                 <option key={p} value={p}>

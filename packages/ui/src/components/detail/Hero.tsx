@@ -64,11 +64,11 @@ export function Hero({ d, history, onAction, play, playHint }: HeroProps) {
           <div className="absolute inset-0 bg-gradient-to-r from-ui-surface via-ui-surface/90 to-ui-surface/75" />
         </div>
       )}
-      <div className="flex items-center gap-[14px]">
+      <div className="flex flex-wrap items-center gap-[14px]">
         <span className="flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-[12px] border border-ui-border bg-ui-surface-2 text-ui-text-2">
           <Icon size={24} />
         </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
+        <div className="flex min-w-0 flex-1 basis-[220px] flex-col gap-[6px]">
           <h2 className="truncate text-[18px] font-semibold text-ui-text" title={d.name}>
             {d.name}
           </h2>
@@ -102,7 +102,7 @@ export function Hero({ d, history, onAction, play, playHint }: HeroProps) {
           </div>
           {d.error && <p className="font-code text-[11px] text-ui-red">{d.error}</p>}
         </div>
-        <div className="flex shrink-0 items-center gap-[7px]">
+        <div className="flex shrink-0 flex-wrap items-center gap-[7px] max-md:w-full">
           <button data-command={paused ? "sel.resume" : "sel.pause"} className={`${button} border-ui-accent bg-ui-accent text-ui-bg hover:opacity-90`} onClick={() => onAction(paused ? "resume" : "pause")}>
             {paused ? <Play size={14} /> : <Pause size={14} />} {t(paused ? "action.resume" : "action.pause")}
           </button>

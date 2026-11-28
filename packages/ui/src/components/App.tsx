@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from "react";
 import { Edit3, FolderInput, X } from "lucide-react";
 import { api, ApiError, type Health, type Tab, type TabPatch, type Torrent } from "@torrentx/api-client";
 import { compare, evaluate, parse, sortKeys } from "@torrentx/query";
@@ -21,16 +21,23 @@ import { Shell } from "./Shell";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { TorrentList } from "./TorrentList";
-import { DetailPage } from "./detail/DetailPage";
 import { Terminal } from "./Terminal";
 import { StatusBar } from "./StatusBar";
-import { SettingsPage, SettingsSearch } from "./settings/SettingsPage";
+import { SettingsSearch } from "./settings/SettingsSearch";
 import { RemoveDialog } from "./RemoveDialog";
 import { PromptDialog } from "./Modal";
 import { TagPicker } from "./TagPicker";
 import { Login } from "./Login";
 import { Palette } from "./Palette";
 import { ShortcutSheet } from "./ShortcutSheet";
+
+// Loaded on first use: the list view ships without the detail page, player and settings code.
+const DetailPage = lazy(() => import("./detail/DetailPage").then((m) => ({ default: m.DetailPage })));
+const SettingsPage = lazy(() => import("./settings/SettingsPage").then((m) => ({ default: m.SettingsPage })));
+
+/** Below this width the sidebar is an overlay drawer, closed by default. */
+const NARROW = "(max-width: 767px)";
+const isNarrow = () => typeof window !== "undefined" && window.matchMedia(NARROW).matches;
 
 const NO_TABS: Tab[] = [];
 const DENSITY_KEY = "tx-density";
@@ -89,7 +96,7 @@ export function App() {
   const [saveOpen, setSaveOpen] = useState(false);
   const [builderOpen, setBuilderOpen] = useState(false);
   const [saved, setSaved] = useState<{ tab: Tab; from: string; lens: Lens } | null>(null);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(isNarrow);
   const [compact, setCompact] = useState(() => localStorage.getItem(DENSITY_KEY) === "compact");
   // Column order: a per-viewer convenience, so browser storage.
   const [columns, setColumnsState] = useState<Column[]>(() => {
@@ -600,6 +607,7 @@ export function App() {
   return (
     <UiContext.Provider value={ui}>
       <Shell
+        onCloseSidebar={() => setSidebarCollapsed(true)}
         onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()}
         onDrop={onDropFiles}
         sidebar={
@@ -611,7 +619,10 @@ export function App() {
               errors={errors}
               lensCount={lensCount}
               stats={stats.data}
-              onActivate={navigate}
+              onActivate={(id) => {
+                navigate(id);
+                if (isNarrow()) setSidebarCollapsed(true);
+              }}
               onCreate={() => setPalette({ input: "" })}
               onPatch={patchTab}
               onDelete={deleteTab}
@@ -766,6 +777,7 @@ export function App() {
           />
           </div>
           {detailView && (
+            <Suspense fallback={null}>
             <DetailPage
               id={detailView.id}
               section={detailView.section}
@@ -777,8 +789,10 @@ export function App() {
               focusFile={focusFile?.torrentId === detailView.id ? focusFile.index : null}
               onFocused={clearFocus}
             />
+            </Suspense>
           )}
           {settingsView && (
+            <Suspense fallback={null}>
             <SettingsPage
               section={settingsView.section}
               onSection={(section) => openSettings(section, true)}
@@ -795,6 +809,7 @@ export function App() {
               version={health?.version}
               checkUpdates={updates.checkNow}
             />
+            </Suspense>
           )}
           {terminalOpen && (
             <Terminal onClose={() => setTerminalOpen(false)} onChanged={refresh} />

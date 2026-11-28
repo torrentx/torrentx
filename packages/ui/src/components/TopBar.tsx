@@ -49,7 +49,7 @@ const on = "border-ui-accent-line bg-ui-accent-soft text-ui-accent";
 export function TopBar({ crumb, trailing, title, lensCount, sidebarCollapsed, onExpandSidebar, onCollapseSidebar, compact, onToggleDensity, filterBarOpen, onToggleFilterBar, terminalOpen, onToggleTerminal, onOpenSettings, onLogout }: TopBarProps) {
   const { t } = useUi();
   return (
-    <header data-tauri-drag-region="deep" className="flex h-[54px] select-none shrink-0 items-center gap-[10px] border-b border-ui-border px-[14px]">
+    <header data-tauri-drag-region="deep" className="flex h-[54px] select-none shrink-0 items-center gap-[8px] border-b border-ui-border px-[10px] sm:gap-[10px] sm:px-[14px]">
       {sidebarCollapsed ? (
         <>
           <WindowControlsSpace side="left" />
@@ -80,7 +80,7 @@ export function TopBar({ crumb, trailing, title, lensCount, sidebarCollapsed, on
         </>
       ) : (
         <>
-      <div className="flex items-center gap-[2px]">
+      <div className="hidden items-center gap-[2px] sm:flex">
         <button data-command="nav.back" className={nav} onClick={() => window.history.back()} title={t("nav.back")}>
           <ChevronLeft size={16} />
         </button>
@@ -88,7 +88,7 @@ export function TopBar({ crumb, trailing, title, lensCount, sidebarCollapsed, on
           <ChevronRight size={16} />
         </button>
       </div>
-      <span className="h-[18px] w-px bg-ui-border" />
+      <span className="hidden h-[18px] w-px bg-ui-border sm:block" />
       <h1 className="min-w-0 truncate text-[15px] font-semibold text-ui-text">
         {title}
       </h1>
@@ -97,7 +97,7 @@ export function TopBar({ crumb, trailing, title, lensCount, sidebarCollapsed, on
           <span className="flex shrink-0 items-center gap-[5px] rounded-full border border-ui-accent-line bg-ui-accent-soft px-[8px] py-[3px] font-code text-[10px] text-ui-accent">
             <Funnel size={10} /> {t("top.lens", { n: lensCount })}
           </span>
-          <span className="shrink-0 font-code text-[10px] text-ui-text-3">{t("top.scoped")}</span>
+          <span className="hidden shrink-0 font-code text-[10px] text-ui-text-3 sm:inline">{t("top.scoped")}</span>
         </>
       )}
       <span className="flex-1 self-stretch" />
