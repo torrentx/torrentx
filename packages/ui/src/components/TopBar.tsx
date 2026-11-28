@@ -82,7 +82,7 @@ export function TopBar({ crumb, trailing, title, onOpenPalette, lensCount, sideb
       )}
       {crumb ? (
         <>
-          <button data-command="nav.back" onClick={crumb.onBack} className="flex shrink-0 items-center gap-[7px] rounded-[8px] border border-ui-border bg-ui-surface-2 px-[11px] py-[7px] hover:border-ui-border-strong" title={t("nav.back")}>
+          <button data-command="nav.back" onClick={crumb.onBack} className="flex shrink-0 items-center gap-[7px] rounded-[8px] border border-ui-border bg-ui-surface-2 px-[11px] py-[7px] hover:border-ui-border-strong" title={t("detail.backHint")}>
             <ChevronLeft size={14} className="text-ui-text-2" />
             <span className="max-w-[160px] truncate text-[12px] font-medium text-ui-text">{crumb.back}</span>
             <KeyCaps binding="Mod+[" tone="text-ui-text-3" />
@@ -94,7 +94,7 @@ export function TopBar({ crumb, trailing, title, onOpenPalette, lensCount, sideb
               {crumb.name}
             </span>
           </span>
-          {crumb.caption && <span className="hidden shrink-0 font-code text-[10px] text-ui-text-3 xl:block">{crumb.caption}</span>}
+          <span className="hidden shrink-0 font-code text-[10px] text-ui-text-3 xl:block">{crumb.caption ?? t("detail.backHint")}</span>
           {search}
         </>
       ) : (
