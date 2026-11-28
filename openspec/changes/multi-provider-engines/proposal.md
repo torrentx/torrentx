@@ -11,7 +11,15 @@ TorrentX should show and control all of them in one list, with the same query la
   cannot be deleted (it can be disabled). Any number of remote providers can be added, including several of the
   same kind. One provider is the default target for new torrents.
 - **qBittorrent provider**: a new engine crate `torrentx-qbittorrent` controls `qbittorrent-nox` / qBittorrent
-  through its Web API v2 (4.1+ and 5.x), next to rqbit and Transmission.
+  through its Web API v2 (4.1+ and 5.x), next to rqbit and Transmission. It logs in with a username and
+  password or, where the daemon offers it, an API key, and previews a torrent before adding where the daemon's
+  API version allows.
+- **Daemon settings per provider**: settings that only some engines have (incomplete-files folder,
+  partial-file suffix, IP filter and banned addresses, network interface, global connection limit, upload
+  slots, add to top of queue) are read from and written to one provider's daemon in Settings → Providers,
+  gated by that provider's capabilities. They are not part of the global settings.
+- **Tags and categories stay in TorrentX**: they are stored by TorrentX for every provider and are not
+  written to or read from a daemon's own labels or categories.
 - **BREAKING: scoped torrent ids**: a torrent id becomes `<providerId>:<infoHash>` (e.g. `nas:ab12…`), so the
   same torrent can be seeded by two providers. Every torrent also carries `provider` and `infoHash`. A bare
   info-hash in an API path still resolves when exactly one provider has it.
@@ -44,7 +52,7 @@ TorrentX should show and control all of them in one list, with the same query la
 - `engine-capabilities`: capabilities are reported per provider; controls follow the torrent's provider.
 - `http-api`: health, torrent endpoints (scoped ids, add target), settings (`providers` replaces `engine`),
   extended endpoints (`/providers/test` replaces `/transmission/test`), stats and capabilities, new provider
-  endpoints.
+  endpoints incl. `GET/PUT /providers/{id}/settings`.
 - `headless-server`: default config holds the built-in provider; a failing provider does not stop the server
   or the other providers.
 - `torrent-query`: adds the `provider:` field.
@@ -66,6 +74,8 @@ TorrentX should show and control all of them in one list, with the same query la
 - **Depends on** `active-tab-screen` (query language, tags, tabs as saved queries) being archived first: this
   change modifies its `Torrent endpoints` and `Torrent list` versions and adds to its `torrent-query` and
   `torrent-tabs` specs. `settings-page-screen` should host the Providers section in its section rail.
-- **Non-goals**: moving a torrent between providers; per-provider network/advanced tuning screens (remote
-  daemons keep their own settings unless the provider opts in to TorrentX-managed settings); Deluge, rTorrent,
-  aria2; provider accent colors.
+- **Non-goals**: moving a torrent between providers; a per-provider copy of the global network/advanced
+  settings (remote daemons keep their own unless the provider opts in to TorrentX-managed settings; only the
+  engine-specific daemon settings listed above are edited per provider); mirroring tags or categories into a
+  daemon; qBittorrent RSS, search plugins and torrent creator; Deluge, rTorrent, aria2; provider accent
+  colors.

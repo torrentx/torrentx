@@ -117,3 +117,18 @@ The server SHALL provide `GET /api/v1/providers` → `[{id, name, kind, enabled,
 #### Scenario: Make default
 - **WHEN** a client PATCHes `{"default": true}` on provider `nas`
 - **THEN** `nas` is the only provider with `default: true` and `GET /settings` reports `defaultProvider: "nas"`
+
+### Requirement: Provider daemon settings endpoints
+`GET /api/v1/providers/{id}/settings` SHALL return `{incompleteDir: {enabled, path}, partialFileSuffix, ipFilter: {enabled, source}, bannedIps, bindInterface: {name, choices}, maxConnections, uploadSlots: {global, perTorrent}, addToTop}` read from the provider's daemon, with `null` for every setting the provider does not support. `PUT /api/v1/providers/{id}/settings` SHALL accept any subset, write it to the daemon and return the settings as the daemon then reports them. A subset containing an unsupported setting SHALL fail with `unsupported` and SHALL change nothing; an invalid value (negative limit, malformed address in `bannedIps`, interface not in `choices`) SHALL fail with `invalid_input` naming the field; an unknown provider SHALL fail with `not_found`; an unavailable or disabled provider SHALL fail with `engine_unavailable`. These endpoints SHALL be subject to the existing auth, Host and Origin guards and SHALL NOT write the TorrentX config file.
+
+#### Scenario: Partial write
+- **WHEN** a client PUTs `{"maxConnections": 300}` to a qBittorrent provider
+- **THEN** the response reports `maxConnections: 300` and every other setting as the daemon holds it
+
+#### Scenario: Unsupported setting rejects the whole request
+- **WHEN** a client PUTs `{"maxConnections": 300, "bannedIps": ["10.0.0.1"]}` to a Transmission provider
+- **THEN** the response is 501 `unsupported` and the daemon's connection limit is unchanged
+
+#### Scenario: Provider down
+- **WHEN** provider `nas` cannot be reached and a client reads its daemon settings
+- **THEN** the response is `engine_unavailable` with the provider's error

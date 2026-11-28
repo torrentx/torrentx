@@ -22,7 +22,8 @@ See proposal.md for why. Current shape:
 **Non-Goals:**
 - A trait-object plugin system or dynamically loaded providers.
 - Cross-provider operations (move a torrent between providers, merge duplicate rows).
-- Per-provider network/advanced settings screens (one global set, pushed to the providers that opt in).
+- A per-provider copy of the global network/advanced settings (one global set, pushed to the providers that
+  opt in). Settings that only some engines have are edited per provider; see "Daemon settings per provider".
 
 ## Decisions
 
@@ -56,7 +57,9 @@ working; availability comes from `GET /providers`, which the UI polls with the l
 ### qBittorrent crate mirrors the Transmission crate
 `crates/torrentx-qbittorrent`: `QbittorrentEngine` with the same inherent method set, `reqwest` with a cookie
 jar, login on first call and again once on 403, `GET /api/v2/app/webapiVersion` at start to pick
-`stop/start` (≥ 2.11) vs `pause/resume`, and gate `torrents/export` (≥ 2.8.14). Mapping:
+`stop/start` (≥ 2.11) vs `pause/resume`, and gate `torrents/export` (≥ 2.8.14). When the provider has an
+`api_key` instead of a username and password, every request carries the key and there is no login call; a 401
+or 403 then means the key is wrong and is not retried. Mapping:
 
 | TorrentX | Web API v2 |
 |---|---|
@@ -73,10 +76,55 @@ jar, login on first call and again once on 403, `GET /api/v2/app/webapiVersion` 
 | torrent_file | `torrents/export` |
 | apply_settings | `app/setPreferences` (only with `manageSettings`) |
 | session_totals | `transfer/info` |
+| preview | `torrents/fetchMetadata` (magnet / URL, polled) or `torrents/parseMetadata` (bytes); the chosen files go to `torrents/add` as `filePriorities` |
+| daemon_settings / set_daemon_settings | `app/preferences` / `app/setPreferences`, the keys of the table below only |
 
-`preview` returns `Unsupported`; the add flow then skips the file picker for that provider, like Transmission
-today. Hashes: v1 info-hash (`hash` / `infohash_v1`); hybrid/v2-only torrents use the field qBittorrent reports
-as `hash`.
+`preview` needs the metadata endpoints, which are in qBittorrent's master branch (Web API 2.17) and not in
+4.x. The crate records the lowest API version that has them as one constant, set from the daemon's changelog
+when the crate is written; below it `preview` returns `Unsupported` and the add flow skips the file picker for
+that provider, like Transmission today. The same applies to API-key login.
+
+Hashes: v1 info-hash (`hash` / `infohash_v1`); hybrid/v2-only torrents use the field qBittorrent reports as
+`hash`.
+
+The list keeps using `torrents/info`. `sync/maindata` returns only what changed since a response id and would
+cut traffic for large libraries, but it adds a per-provider cache that must be rebuilt on `full_update` and
+after a re-login; it is left for a later change, measured first.
+
+### Tags and categories are not mirrored
+qBittorrent has its own tags and categories, and Transmission has labels. TorrentX keeps storing tags and
+category in `state.json` for every provider and does not read or write the daemon's.
+- *Why*: one behavior on every engine (rqbit has neither), tag rules (lowercase, 32 of 64 chars) that a daemon
+  does not enforce, and no two-way sync to get wrong when another client edits the daemon.
+- *Cost*: tags set in qBittorrent's own UI do not appear in TorrentX. A one-time import can be added later
+  without changing this decision.
+
+### Daemon settings per provider
+Some settings exist only in some engines and have no server-side equivalent, so they cannot be global
+settings. They are edited per provider and the daemon is the store: `GET /providers/{id}/settings` reads them
+live, `PUT` writes the given subset. TorrentX keeps no copy in its config file, so there is nothing to push on
+start and nothing to drift. Because the user edits one named provider on purpose, this works regardless of
+`manage_settings` (that flag is only about pushing the *global* settings).
+
+| Setting | Capability key | qBittorrent | Transmission | rqbit |
+|---|---|---|---|---|
+| incomplete-files folder | `incompleteDir` | `temp_path_enabled`, `temp_path` | `incomplete-dir-enabled`, `incomplete-dir` | no |
+| partial-file suffix | `partialFileSuffix` | `incomplete_files_ext` | `rename-partial-files` | no |
+| IP filter (enabled + source) | `ipFilter` | `ip_filter_enabled`, `ip_filter_path` (file on the daemon host) | `blocklist-enabled`, `blocklist-url` | no |
+| banned addresses | `bannedIps` | `banned_IPs` | no | no |
+| network interface | `bindInterface` | `current_network_interface`, choices from `app/networkInterfaceList` | no | no |
+| global connection limit | `maxConnections` | `max_connec` | `peer-limit-global` | no |
+| upload slots | `uploadSlots` | `max_uploads`, `max_uploads_per_torrent` | no | no |
+| add to top of queue | `addToTop` | `add_to_top_of_queue` | no | no |
+
+The Transmission column is from memory of its RPC spec and is checked against the daemon in task 4.5; a key
+the daemon does not accept is reported unsupported. qBittorrent's content layout is not in the table: the
+existing `createSubfolder` option already maps to it on add.
+- *Alternative*: add these to the global settings and push them to managed providers — most would be disabled
+  for the built-in provider forever, and one value cannot fit two daemons (a path on the NAS is not a path on
+  the seedbox).
+- *Alternative*: a generic key/value editor over all 241 qBittorrent preferences — no validation, no
+  translation, and nothing shared with Transmission.
 
 ### Config: `[[providers]]` array, migration from `[engine]`
 ```toml
@@ -146,6 +194,11 @@ built-in download directory's.
 - [qBittorrent API drift across 4.x/5.x] → version probe at start, feature gates in capabilities, a mock-server
   unit test per mapping, and an `--ignored` integration test against a real `qbittorrent-nox` like the
   Transmission one.
+- [Preview and API-key login exist only in qBittorrent's unreleased master today] → both are behind one
+  version constant and the capability matrix; on every released daemon the provider works with cookie login and
+  no preview.
+- [A daemon setting is changed by another client while the form is open] → the form reloads the daemon's
+  values after each save and when the section is opened; there is no cached copy to go stale.
 - [Migration bug loses tags] → migration is pure and unit-tested on v1/v2/v3 fixtures; the old `state.json` is
   copied to `state.v3.json` before the first v4 write.
 - [Passwords for several daemons in the config file] → same as today: plaintext in a 0600 file, never returned by

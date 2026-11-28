@@ -66,3 +66,31 @@ banner SHALL reappear when the set of unavailable providers changes.
 #### Scenario: Provider back
 - **WHEN** `nas` becomes reachable again
 - **THEN** its torrents return to the list and the banner disappears
+
+### Requirement: Provider daemon settings form
+In the Providers settings section, each running provider SHALL offer "Daemon settings", opening a form with the
+settings of `torrent-providers` "Daemon settings per provider", grouped as Folders (incomplete-files folder,
+partial-file suffix), Connections (network interface, global connection limit, upload slots), Filtering (IP
+filter, banned addresses, one per line) and Queue (add to top of queue). The form SHALL load the daemon's
+current values each time it opens and after each save, SHALL follow the staging, apply and revert behavior of
+the other settings rows, and SHALL state that the values are stored in the daemon, naming the provider. A
+setting the provider does not support SHALL be shown disabled with "not supported by <provider name>". For a
+provider with no supported daemon setting, "Daemon settings" SHALL be disabled with that reason. For an
+unavailable provider it SHALL be disabled with the provider's error.
+
+#### Scenario: qBittorrent provider
+- **WHEN** the user opens Daemon settings of a qBittorrent provider
+- **THEN** the network interface field lists the daemon's interfaces and shows the one in use
+
+#### Scenario: Partly supported
+- **WHEN** the user opens Daemon settings of a Transmission provider
+- **THEN** banned addresses, network interface, upload slots and add to top of queue are disabled with the
+  reason, and the other settings are editable
+
+#### Scenario: Built-in provider
+- **WHEN** the user looks at the built-in provider
+- **THEN** "Daemon settings" is disabled with "not supported by <provider name>"
+
+#### Scenario: Path belongs to the daemon's host
+- **WHEN** the user edits the incomplete-files folder of a remote provider
+- **THEN** the field's hint says the path is on that provider's host, and no folder picker is offered

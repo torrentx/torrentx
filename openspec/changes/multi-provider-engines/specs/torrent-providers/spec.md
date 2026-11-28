@@ -114,6 +114,32 @@ daemon's own settings untouched. `manageSettings` SHALL default to false for pro
 - **WHEN** provider `seedbox` has `manageSettings: false` and the user changes the global download limit
 - **THEN** rqbit applies the new limit and the seedbox daemon's limit is unchanged
 
+### Requirement: Daemon settings per provider
+Each provider SHALL expose the engine-specific settings its daemon has, out of: incomplete-files folder
+(enabled, path), partial-file suffix, IP filter (enabled, source), banned addresses, network interface, global
+connection limit, upload slots (global, per torrent) and add to top of queue. They SHALL be read from the
+daemon when requested and written to the daemon when changed; TorrentX SHALL NOT keep its own copy, so a value
+changed in the daemon by another client is what the next read reports. A setting the provider's engine or
+version lacks SHALL be reported `null` and SHALL be rejected with `unsupported` if written. Reading and
+writing them SHALL NOT depend on `manageSettings`. The global settings SHALL NOT contain these settings.
+
+#### Scenario: Read from the daemon
+- **WHEN** another client sets a qBittorrent daemon's connection limit to 300 and the user then opens that
+  provider's daemon settings
+- **THEN** the connection limit shows 300
+
+#### Scenario: Unmanaged provider can still be edited
+- **WHEN** provider `seedbox` has `manageSettings: false` and the user sets its incomplete-files folder
+- **THEN** the daemon uses the new folder, and the global download settings are not pushed to it
+
+#### Scenario: Setting the engine lacks
+- **WHEN** a client writes banned addresses to a Transmission provider
+- **THEN** the request fails with `unsupported` and nothing is changed
+
+#### Scenario: Built-in provider
+- **WHEN** a client reads the daemon settings of `rqbit`
+- **THEN** every setting is `null`
+
 ### Requirement: Single-engine configuration migrates
 On load, a configuration written by a version with one engine (`engine.kind` = `rqbit` or `transmission`)
 SHALL migrate to providers: the built-in provider always exists; a `transmission` engine becomes provider

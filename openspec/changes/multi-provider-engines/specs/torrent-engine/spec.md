@@ -36,14 +36,35 @@ provider SHALL be skipped without affecting the others.
 
 ### Requirement: qBittorrent engine
 The qBittorrent engine SHALL control a qBittorrent instance (4.1 or later, including 5.x) through its Web API
-v2 using the configured host, port, path prefix, https flag and optional username/password, renewing the login
-session transparently when it expires. It SHALL use the daemon's start/stop or resume/pause operations as the
+v2 using the configured host, port, path prefix, https flag and either an optional username/password or an API
+key, renewing a password login session transparently when it expires. It SHALL use the daemon's start/stop or resume/pause operations as the
 daemon's API version requires. qBittorrent states SHALL map to the shared model: downloading, forced, metadata
 and stalled downloads → `downloading`; uploading, forced and stalled uploads → `seeding`; paused and stopped →
 `paused`; queued → `queued`; checking, resume-data checks and moving → `checking`; error and missing files →
 `error`. It SHALL support the torrent operations and extended operations of this spec, failing with
 `unsupported` for any the connected version lacks (`.torrent` export needs Web API 2.8.14+). Add preview SHALL
-be `unsupported`.
+be supported when the connected version can read a torrent's metadata without adding it, and the files chosen
+in the preview SHALL be the only ones downloaded; on older versions add preview SHALL be `unsupported`. An API
+key SHALL be accepted only for versions that offer API-key access; on an older daemon the provider SHALL be
+`unavailable` with a message naming the minimum version. The engine SHALL NOT read or write the daemon's own
+tags and categories: `tags` and `category` are stored by TorrentX as for every other engine.
+
+#### Scenario: Preview on a version that has it
+- **WHEN** a magnet is previewed on a qBittorrent provider whose version can fetch metadata, and the user
+  keeps 1 of 3 files
+- **THEN** the preview lists the 3 files, the torrent is added, and only the kept file is wanted
+
+#### Scenario: Preview on an older version
+- **WHEN** a torrent is previewed on a qBittorrent 4.x provider
+- **THEN** the request fails with `unsupported` and `addPreview.supported` is false for that provider
+
+#### Scenario: API key
+- **WHEN** a provider is configured with an API key the daemon accepts
+- **THEN** operations succeed without a login call, and no password is stored for the provider
+
+#### Scenario: Daemon tags are separate
+- **WHEN** a torrent has tag `linux` in qBittorrent's own interface and no tags in TorrentX
+- **THEN** it is listed with `tags: []`, and setting a tag in TorrentX does not change the daemon's tags
 
 #### Scenario: Login renewal
 - **WHEN** the session cookie has expired and the next call is answered 403

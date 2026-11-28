@@ -37,16 +37,29 @@
 
 ## 4. qBittorrent engine
 
-- [ ] 4.1 `crates/torrentx-qbittorrent`: client with cookie login, re-login once on 403, Web API version probe,
-      stop/start vs pause/resume; verify unit tests against a local mock HTTP server for login renewal and both
-      API generations
+- [ ] 4.1 `crates/torrentx-qbittorrent`: client with cookie login, re-login once on 403, API-key
+      requests without a login call behind a minimum-version constant, Web API version probe,
+      stop/start vs pause/resume; verify unit tests against a local mock HTTP server for login renewal, a rejected API
+      key (no retry), an API key on a too-old daemon, and both API generations
 - [ ] 4.2 Operations per the design mapping table, status mapping, capability matrix gated by API version,
-      `preview` → `Unsupported`; verify mock-server tests for status mapping (`stalledUP` → `seeding`, `moving` →
+      `preview` through the metadata endpoints with `filePriorities` on add, `Unsupported` below the
+      minimum-version constant; tags and categories never sent to or read from the daemon; verify mock-server tests for status mapping (`stalledUP` → `seeding`, `moving` →
       `checking`, `missingFiles` → `error`) and `filePrio` values
 - [ ] 4.3 `Engine::Qbittorrent` variant and wiring in `engine.rs`; `--ignored` integration test with
       `TORRENTX_TEST_QBITTORRENT` (add magnet, pause, resume, remove); verify it passes against a local
       `qbittorrent-nox`
-- [ ] 4.4 Verify `cargo test --workspace` and `cargo clippy --workspace` pass
+- [ ] 4.4 Daemon settings: `daemon_settings` / `set_daemon_settings` on the `Engine` enum (rqbit: all `null`);
+      qBittorrent mapping per the design table incl. interface choices; the eight daemon-setting feature keys
+      in `FEATURE_KEYS` and each engine's matrix; verify mock-server tests for read, partial write and an
+      unsupported key
+- [ ] 4.5 Transmission daemon settings (`incomplete-dir*`, `rename-partial-files`, `blocklist-*`,
+      `peer-limit-global`): check each key against a real `transmission-daemon` with
+      `TORRENTX_TEST_TRANSMISSION`, report keys it rejects as unsupported and correct the design table; verify
+      mock-RPC unit tests and the `--ignored` test
+- [ ] 4.6 `GET/PUT /providers/{id}/settings` (whole-request reject on unsupported, `engine_unavailable` when
+      down, no config write); verify tower `oneshot` tests for each scenario of "Provider daemon settings
+      endpoints"
+- [ ] 4.7 Verify `cargo test --workspace` and `cargo clippy --workspace` pass
 
 ## 5. Query and tabs
 
@@ -70,7 +83,10 @@
       the pick, disabled when the pick already has the hash); verify adding the same magnet to two providers
 - [ ] 6.5 Partial-availability banner naming unavailable providers with errors and a settings link; verify by
       stopping a Transmission daemon while rqbit runs and starting it again
-- [ ] 6.6 i18n keys in all six dictionaries; verify `pnpm lint`, `pnpm typecheck`, `pnpm test` pass
+- [ ] 6.6 "Daemon settings" form per provider (groups, reload on open and after save, disabled unsupported
+      rows, remote-path hint, API key field in the qBittorrent connection form); verify against a qBittorrent
+      and a Transmission provider in `pnpm dev:web`
+- [ ] 6.7 i18n keys in all six dictionaries; verify `pnpm lint`, `pnpm typecheck`, `pnpm test` pass
 
 ## 7. Docs and release
 
