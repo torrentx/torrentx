@@ -333,7 +333,7 @@ impl RqbitEngine {
             save_path: split_output(t).0.to_string_lossy().into_owned(),
             downloaded,
             uploaded,
-            ratio: (downloaded > 0).then(|| uploaded as f64 / downloaded as f64),
+            ratio: (downloaded > 0).then_some(uploaded as f64 / downloaded as f64),
             wanted_size,
             tags: Vec::new(),
             category: None,

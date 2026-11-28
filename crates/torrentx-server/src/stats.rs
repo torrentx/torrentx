@@ -108,7 +108,7 @@ pub async fn collect(state: &AppState) -> Value {
         "uploadRate": up,
         "downloaded": downloaded,
         "uploaded": uploaded,
-        "ratio": (downloaded > 0).then(|| uploaded as f64 / downloaded as f64),
+        "ratio": (downloaded > 0).then_some(uploaded as f64 / downloaded as f64),
         "torrents": torrents,
         "active": active,
         "diskFree": disk.map(|d| d.0),

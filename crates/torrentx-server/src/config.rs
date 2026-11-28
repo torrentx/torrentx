@@ -580,8 +580,10 @@ mod tests {
         let path = tmp("auth-reset");
         assert!(auth_reset(&path, false).unwrap().contains("already off"));
         assert!(!path.exists());
-        let mut c = Config::default();
-        c.auth = AuthConfig { enabled: true, username: "admin".into(), password_hash: "$argon2id$x".into() };
+        let mut c = Config {
+            auth: AuthConfig { enabled: true, username: "admin".into(), password_hash: "$argon2id$x".into() },
+            ..Default::default()
+        };
         c.server.bind = "0.0.0.0".parse().unwrap();
         c.save(&path).unwrap();
         let before = std::fs::read_to_string(&path).unwrap();
