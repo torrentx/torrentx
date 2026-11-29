@@ -128,7 +128,7 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
         <div key="down" className={`${COLUMNS.down} flex items-center justify-end gap-[4px] font-code text-[11px]`}>
           {moving(torrent.downloadRate) ? (
             <>
-              <ArrowDown size={11} className="text-ui-accent" />
+              <ArrowDown size={11} className="text-ui-green" />
               <span className="text-ui-text">{rate(torrent.downloadRate).trim()}</span>
             </>
           ) : (
@@ -214,7 +214,7 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
       )}
       {graph && (
         <svg className="pointer-events-none absolute inset-0 -z-10 h-full w-full overflow-hidden rounded-[10px]" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-          <path d={graph.down} className="fill-ui-accent/5" />
+          <path d={graph.down} className="fill-ui-green/5" />
           <path d={graph.up} className="fill-none stroke-ui-cyan/30" vectorEffect="non-scaling-stroke" />
         </svg>
       )}

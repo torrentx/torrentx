@@ -340,7 +340,7 @@ export function Sidebar({ tabs, activeId, counts, errors, lensCount, stats, onCr
         }
       >
         <span className="flex flex-1 items-center gap-[4px]">
-          <ArrowDown size={11} className="text-ui-accent" /> {stats?.downloadRate ? rate(stats.downloadRate).trim() : "—"}
+          <ArrowDown size={11} className="text-ui-green" /> {stats?.downloadRate ? rate(stats.downloadRate).trim() : "—"}
         </span>
         <span className="flex flex-1 items-center gap-[4px]">
           <ArrowUp size={11} className="text-ui-cyan" /> {stats?.uploadRate ? rate(stats.uploadRate).trim() : "—"}

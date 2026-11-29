@@ -1,6 +1,6 @@
 /* Theme tokens as RGB triples (the canvas variables of pen/untitled.pen), consumed by the Tailwind
    preset as `ui-*`. <html data-theme="dark|light" data-accent="green|cyan|amber|violet"> picks them; the
-   accent swaps only the three accent tokens. Components use these tokens only (scripts/check-colors.mjs). */
+   accent swaps only the three accent tokens; states and data (green, cyan, amber, violet, red) never follow it. Components use these tokens only (scripts/check-colors.mjs). */
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -23,6 +23,10 @@
   --ui-red: 255 110 96;
   --ui-red-soft: 51 23 21;
   --ui-violet: 176 124 240;
+  --ui-violet-soft: 42 29 61;
+  /* Fixed state colours: green = downloading / incoming / healthy, whatever accent the user picks. */
+  --ui-green: 63 224 127;
+  --ui-green-soft: 21 50 31;
   --ui-accent: 63 224 127;
   --ui-accent-soft: 21 50 31;
   --ui-accent-line: 42 94 60;
@@ -48,7 +52,10 @@
   --ui-red: 194 45 30;
   --ui-red-soft: 251 226 223;
   --ui-violet: 107 54 174;
-  --ui-accent: 11 143 67;
+  --ui-violet-soft: 237 226 250;
+  --ui-green: 6 118 56;
+  --ui-green-soft: 220 243 227;
+  --ui-accent: 6 118 56;
   --ui-accent-soft: 220 243 227;
   --ui-accent-line: 158 215 179;
 }
@@ -103,7 +110,7 @@
 }
 
 :root[data-theme="light"] [data-accent="green"] {
-  --ui-accent: 11 143 67;
+  --ui-accent: 6 118 56;
   --ui-accent-soft: 220 243 227;
   --ui-accent-line: 158 215 179;
 }

@@ -23,6 +23,9 @@ const UI = [
   "red",
   "red-soft",
   "violet",
+  "violet-soft",
+  "green",
+  "green-soft",
 ];
 
 export default {

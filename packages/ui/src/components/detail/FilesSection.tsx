@@ -41,7 +41,7 @@ const ACTION_ICON: Record<FileAction, typeof Play> = {
   copyPath: ClipboardCopy,
 };
 const PRIORITY_TONE: Record<FilePriorityWord, string> = { high: "text-ui-amber", normal: "text-ui-text-2", low: "text-ui-text-3", skip: "text-ui-text-3 line-through" };
-const STATE_TONE = { ready: "text-ui-accent", downloading: "text-ui-cyan", queued: "text-ui-text-3", skipped: "text-ui-text-3" };
+const STATE_TONE = { ready: "text-ui-green", downloading: "text-ui-cyan", queued: "text-ui-text-3", skipped: "text-ui-text-3" };
 const VIEW_KEY = (id: string) => `tx-files-view:${id}`;
 const small = "rounded-[6px] border border-ui-border bg-ui-surface-2 p-[5px] text-ui-text-2 hover:text-ui-text disabled:cursor-not-allowed disabled:opacity-40";
 
@@ -224,7 +224,7 @@ export function FilesSection({ d, query, onQuery, onError, onNotice, focusFile =
         </button>
         <span className="w-[80px] shrink-0 text-right font-code text-[11px] text-ui-text-2">{bytes(dir.size)}</span>
         <span className="w-[130px] shrink-0">
-          <MiniBar value={dir.done} tone={dir.wanted === "none" ? "bg-ui-text-3" : "bg-ui-accent"} />
+          <MiniBar value={dir.done} tone={dir.wanted === "none" ? "bg-ui-text-3" : "bg-ui-green"} />
         </span>
         <select
           className={`w-[104px] shrink-0 rounded-[6px] border border-ui-border bg-ui-surface-2 px-[7px] py-[4px] font-code text-[10px] focus:outline-none focus-visible:border-ui-accent ${priority ? PRIORITY_TONE[priority] : "text-ui-text-3"}`}
@@ -308,7 +308,7 @@ interface FileCellsProps {
 /** The Files section's row cells: icon, name, size, done. Shared with the palette's file results. */
 export function FileCells({ row, compact = false, torrentName, depth }: FileCellsProps) {
   const { t } = useUi();
-  const done = <MiniBar value={row.done} tone={row.priority === "skip" ? "bg-ui-text-3" : "bg-ui-accent"} />;
+  const done = <MiniBar value={row.done} tone={row.priority === "skip" ? "bg-ui-text-3" : "bg-ui-green"} />;
   if (!compact) {
     return (
       <>
@@ -437,7 +437,7 @@ function MediaView({ d, episodes, shown, query, actionButtons, canStream, play, 
               {samples && samples.length >= 2 && (
                 // The list row's graph: download speed only, a file has no upload rate.
                 <svg className="pointer-events-none absolute inset-0 -z-10 h-full w-full overflow-hidden rounded-[10px]" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-                  <path d={graphPaths(samples).down} className="fill-ui-accent/5" />
+                  <path d={graphPaths(samples).down} className="fill-ui-green/5" />
                 </svg>
               )}
               <EpisodeThumb d={d} episode={e} />
@@ -455,7 +455,7 @@ function MediaView({ d, episodes, shown, query, actionButtons, canStream, play, 
                   ))}
                   <span className="font-code text-[10px] text-ui-text-2">{bytes(e.file.size)}</span>
                   <span className="w-[150px]">
-                    <MiniBar value={e.file.progress * 100} tone={state === "skipped" ? "bg-ui-text-3" : "bg-ui-accent"} />
+                    <MiniBar value={e.file.progress * 100} tone={state === "skipped" ? "bg-ui-text-3" : "bg-ui-green"} />
                   </span>
                   <span className={`font-code text-[10px] ${STATE_TONE[state]}`}>{t(`detail.episode.${state}`)}</span>
                 </div>

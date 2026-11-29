@@ -73,8 +73,8 @@ export function Unsupported({ text }: { text: string }) {
 
 /** A small status pill: green for good news, amber for a problem, grey for neutral. */
 export function Chip({ tone, children }: { tone: "good" | "bad" | "neutral"; children: ReactNode }) {
-  const look = tone === "good" ? "bg-ui-accent-soft text-ui-accent" : tone === "bad" ? "bg-ui-amber-soft text-ui-amber" : "bg-ui-surface-2 text-ui-text-2";
-  const dot = tone === "good" ? "bg-ui-accent" : tone === "bad" ? "bg-ui-amber" : "bg-ui-text-3";
+  const look = tone === "good" ? "bg-ui-green-soft text-ui-green" : tone === "bad" ? "bg-ui-amber-soft text-ui-amber" : "bg-ui-surface-2 text-ui-text-2";
+  const dot = tone === "good" ? "bg-ui-green" : tone === "bad" ? "bg-ui-amber" : "bg-ui-text-3";
   return (
     <span className={`flex items-center gap-[6px] whitespace-nowrap rounded-[6px] px-[9px] py-[5px] font-code text-[10px] ${look}`}>
       <span className={`h-[6px] w-[6px] rounded-full ${dot}`} />

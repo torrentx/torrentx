@@ -104,13 +104,13 @@ export function DetailPage({ id, section, onSection, onAction, onError, onPollEr
                 <p className="pb-[10px] font-code text-[10px] text-ui-text-3">{t("detail.piecesSummary", { n: pieces.data!.count, size: bytes(d.pieceSize ?? 0) })}</p>
                 <div className="flex flex-wrap gap-[2px]">
                   {cells.map((c, i) => (
-                    <span key={i} className={`h-[8px] w-[8px] rounded-[2px] ${c === "have" ? "bg-ui-accent" : c === "partial" ? "bg-ui-cyan" : "bg-ui-surface-3"}`} />
+                    <span key={i} className={`h-[8px] w-[8px] rounded-[2px] ${c === "have" ? "bg-ui-green" : c === "partial" ? "bg-ui-cyan" : "bg-ui-surface-3"}`} />
                   ))}
                 </div>
                 <div className="flex gap-[16px] pt-[10px] font-code text-[10px] text-ui-text-2">
                   {(["have", "partial", "missing"] as const).map((c) => (
                     <span key={c} className="flex items-center gap-[6px]">
-                      <span className={`h-[8px] w-[8px] rounded-[2px] ${c === "have" ? "bg-ui-accent" : c === "partial" ? "bg-ui-cyan" : "bg-ui-surface-3"}`} />
+                      <span className={`h-[8px] w-[8px] rounded-[2px] ${c === "have" ? "bg-ui-green" : c === "partial" ? "bg-ui-cyan" : "bg-ui-surface-3"}`} />
                       {t(`details.piece.${c}`)}
                     </span>
                   ))}

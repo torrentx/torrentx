@@ -62,10 +62,10 @@ export function Hero({ d, history, onAction, play, playHint }: HeroProps) {
   // Tiles that cannot change in this state are left out: no ETA or ↓ once complete, no rates while paused.
   const stats = (
     [
-      [percent(d.progress), t("detail.stat.progress"), "text-ui-accent"],
+      [percent(d.progress), t("detail.stat.progress"), style.text],
       [t("detail.transferred", { have: bytes(d.size * d.progress), total: bytes(d.size) }), t("detail.stat.transferred")],
       !done && [d.etaSecs == null ? "∞" : duration(d.etaSecs), t("detail.stat.eta")],
-      !done && !paused && [`↓ ${rate(d.downloadRate).trim()}`, t("detail.stat.down"), "text-ui-accent"],
+      !done && !paused && [`↓ ${rate(d.downloadRate).trim()}`, t("detail.stat.down"), "text-ui-green"],
       !paused && [`↑ ${rate(d.uploadRate).trim()}`, t("detail.stat.up"), "text-ui-cyan"],
       [of(d.seeds, known.seeds), t("detail.stat.seeds"), "text-ui-text-2"],
       [of(d.peers, known.leechers), t("detail.stat.peers"), "text-ui-text-2"],

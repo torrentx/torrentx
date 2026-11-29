@@ -8,7 +8,7 @@ const ICONS: Record<FileKind, [LucideIcon, string]> = {
   subtitle: [Captions, "text-ui-text-2"],
   text: [FileText, "text-ui-text-2"],
   document: [BookOpen, "text-ui-red"],
-  sheet: [FileSpreadsheet, "text-ui-accent"],
+  sheet: [FileSpreadsheet, "text-ui-green"],
   code: [FileCode, "text-ui-cyan"],
   data: [FileCog, "text-ui-text-3"],
   archive: [FileArchive, "text-ui-amber"],

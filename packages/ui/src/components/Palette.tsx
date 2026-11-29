@@ -210,7 +210,7 @@ export function Palette(props: PaletteProps) {
       icon: iconBox(<Hash size={14} />),
       title: torrent.name,
       sub: [context, where].filter(Boolean).join(" · "),
-      meta: { text: t(`state.${state}`), className: STATE_STYLE[state].badge.split(" ").find((c) => c.startsWith("text-")) ?? "" },
+      meta: { text: t(`state.${state}`), className: STATE_STYLE[state].text ?? "" },
       binding: "Enter",
       run: () => {
         onClose();

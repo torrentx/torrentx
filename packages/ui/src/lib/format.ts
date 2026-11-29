@@ -139,12 +139,12 @@ export function rowState(torrent: Torrent): RowState {
 }
 
 /** The one mapping from a state to its dot/bar and badge colors. */
-export const STATE_STYLE: Record<RowState, { dot: string; badge: string }> = {
-  downloading: { dot: "bg-ui-accent", badge: "bg-ui-accent-soft text-ui-accent" },
-  seeding: { dot: "bg-ui-cyan", badge: "bg-ui-cyan-soft text-ui-cyan" },
-  stalled: { dot: "bg-ui-amber", badge: "bg-ui-amber-soft text-ui-amber" },
-  checking: { dot: "bg-ui-violet", badge: "bg-ui-surface-3 text-ui-violet" },
-  paused: { dot: "bg-ui-text-2", badge: "bg-ui-surface-3 text-ui-text-2" },
-  queued: { dot: "bg-ui-text-3", badge: "bg-ui-surface-3 text-ui-text-3" },
-  error: { dot: "bg-ui-red", badge: "bg-ui-red-soft text-ui-red" },
+export const STATE_STYLE: Record<RowState, { dot: string; text: string; badge: string }> = {
+  downloading: { dot: "bg-ui-green", text: "text-ui-green", badge: "bg-ui-green-soft text-ui-green" },
+  seeding: { dot: "bg-ui-cyan", text: "text-ui-cyan", badge: "bg-ui-cyan-soft text-ui-cyan" },
+  stalled: { dot: "bg-ui-amber", text: "text-ui-amber", badge: "bg-ui-amber-soft text-ui-amber" },
+  checking: { dot: "bg-ui-violet", text: "text-ui-violet", badge: "bg-ui-violet-soft text-ui-violet" },
+  paused: { dot: "bg-ui-text-2", text: "text-ui-text-2", badge: "bg-ui-surface-3 text-ui-text-2" },
+  queued: { dot: "bg-ui-text-3", text: "text-ui-text-3", badge: "bg-ui-surface-3 text-ui-text-3" },
+  error: { dot: "bg-ui-red", text: "text-ui-red", badge: "bg-ui-red-soft text-ui-red" },
 };

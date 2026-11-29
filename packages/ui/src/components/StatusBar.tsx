@@ -29,7 +29,7 @@ export function StatusBar({ shown, total, inTab, lensActive, engine, engineError
       <span className="flex-1" />
       {engine && (
         <span className="flex items-center gap-[6px] whitespace-nowrap" title={engineError ?? undefined}>
-          <span className={`h-[6px] w-[6px] rounded-full ${engineError ? "bg-ui-red" : "bg-ui-accent"}`} />
+          <span className={`h-[6px] w-[6px] rounded-full ${engineError ? "bg-ui-red" : "bg-ui-green"}`} />
           {engine} · {engineError ? t("status.engineDown") : t("status.engineOk")}
         </span>
       )}

@@ -133,7 +133,7 @@ export function PeersSection({ d, query, onQuery, peers, error }: Omit<SectionPr
 // ---- Trackers + web seeds --------------------------------------------------------------------------
 
 const STATUS_TONE: Record<TrackerStatusWord, string> = {
-  working: "text-ui-accent",
+  working: "text-ui-green",
   updating: "text-ui-cyan",
   "not working": "text-ui-red",
   disabled: "text-ui-text-3",
@@ -280,7 +280,7 @@ export function WebSeedsSection({ d, query, onQuery, onReload }: Omit<SectionPro
                 {r.url}
               </span>
               <span className="w-[70px] shrink-0 text-ui-text-2">{r.type === "bep19" ? "BEP 19" : "BEP 17"}</span>
-              <span className={`w-[100px] shrink-0 ${r.status === "failed" ? "text-ui-red" : r.status ? "text-ui-accent" : "text-ui-text-3"}`}>{r.status ?? "—"}</span>
+              <span className={`w-[100px] shrink-0 ${r.status === "failed" ? "text-ui-red" : r.status ? "text-ui-green" : "text-ui-text-3"}`}>{r.status ?? "—"}</span>
               <span className="w-[90px] shrink-0 text-right text-ui-text-2">{r.speed ? rate(r.speed).trim() : dash}</span>
               <span className="w-[90px] shrink-0 text-right text-ui-text-2">{r.seed.downloaded === null ? dash : bytes(r.seed.downloaded)}</span>
             </div>
