@@ -813,5 +813,8 @@
   "login.hide": "Hide password",
   "login.reset": "Lost the password? Reset it from the host: torrentx-server auth reset",
   "login.notEncrypted": "not encrypted — put it behind a reverse proxy for remote access",
-  "login.desktop": "the desktop app signs itself in with a one-time handoff token and never shows this screen"
+  "login.desktop": "the desktop app signs itself in with a one-time handoff token and never shows this screen",
+  "select.hint": "Shift-click torrents to select them",
+  "select.count": "{n} selected",
+  "select.clear": "Clear selection (Esc)"
 }

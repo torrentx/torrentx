@@ -21,6 +21,7 @@ import { Shell } from "./Shell";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { TorrentList } from "./TorrentList";
+import { SelectionBar } from "./SelectionBar";
 import { Terminal } from "./Terminal";
 import { StatusBar } from "./StatusBar";
 import { SettingsSearch } from "./settings/SettingsSearch";
@@ -96,7 +97,8 @@ export function App() {
   const [saveOpen, setSaveOpen] = useState(false);
   const [builderOpen, setBuilderOpen] = useState(false);
   const [saved, setSaved] = useState<{ tab: Tab; from: string; lens: Lens } | null>(null);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(isNarrow);
+  // Hidden by default: the top bar carries search and the tab title; ⌘B or the panel button shows it.
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [compact, setCompact] = useState(() => localStorage.getItem(DENSITY_KEY) === "compact");
   // Column order: a per-viewer convenience, so browser storage.
   const [columns, setColumnsState] = useState<Column[]>(() => {
@@ -137,6 +139,8 @@ export function App() {
   };
   // Selection (many rows), the keyboard row cursor, and the torrent whose details are open.
   const [selection, setSelection] = useState<string[]>([]);
+  // Selection mode: the bar over the list is open and clicks pick rows instead of opening them.
+  const [selectMode, setSelectMode] = useState(false);
   const [cursor, setCursor] = useState<string | null>(null);
   // The one panel: Spotlight / palette (`input` ">" = commands), optionally opened in its add flow.
   const [palette, setPalette] = useState<{ input: string; add?: AddSource } | null>(null);
@@ -514,21 +518,48 @@ export function App() {
     if (!h.disabled) h.run(found.arg);
   };
   const onRowClick = (id: string, e: MouseEvent) => {
-    if (e.metaKey || e.ctrlKey) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || selectMode) {
+      // ⇧-click or ⌘-click (or any click in selection mode) adds or drops the row; ⇧↑ / ⇧↓ extend a range.
+      setSelectMode(true);
       setSelection((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]));
-    } else if (e.shiftKey && cursor) {
-      const [a, b] = [visible.findIndex((row) => row.id === cursor), visible.findIndex((row) => row.id === id)].sort((x, y) => x - y);
-      setSelection(visible.slice(a, b + 1).map((row) => row.id));
-      return;
-    } else {
-      // A plain click opens the page; ⌘-click and ⇧-click select for bulk actions.
-      setSelection([id]);
       setCursor(id);
-      openDetails(id);
       return;
     }
+    // A plain click opens the page.
+    setSelection([id]);
     setCursor(id);
+    openDetails(id);
   };
+  const exitSelectMode = () => {
+    setSelectMode(false);
+    setSelection([]);
+  };
+  // A Shift tap (pressed and released alone) on the list opens selection mode; Esc closes it.
+  const selectKeys = useRef({ shiftAlone: false, enabled: false, open: false });
+  selectKeys.current.enabled = !pageView && !dialogOpen && !needsLogin;
+  selectKeys.current.open = selectMode;
+  useEffect(() => {
+    const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && (e.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName));
+    const down = (e: KeyboardEvent) => {
+      const k = selectKeys.current;
+      k.shiftAlone = e.key === "Shift" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat ? true : e.key === "Shift" && k.shiftAlone;
+      if (e.key === "Escape" && k.open && k.enabled && !typing(e)) {
+        setSelectMode(false);
+        setSelection([]);
+      }
+    };
+    const up = (e: KeyboardEvent) => {
+      const k = selectKeys.current;
+      if (e.key === "Shift" && k.shiftAlone && k.enabled && !typing(e)) setSelectMode(true);
+      k.shiftAlone = false;
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+    };
+  }, []);
   const onAction = (tor: Torrent, action: TorrentAction) => selectionHandlers([tor])[COMMAND_FOR_ACTION[action]].run();
 
   // A file opened from the palette: its torrent's Files section, scrolled to it, highlighted for a moment.
@@ -654,6 +685,8 @@ export function App() {
             }
             title={activeTab ? tabLabel(activeTab) : ""}
             onOpenPalette={() => setPalette({ input: "" })}
+            onPauseAll={pageView ? undefined : () => handlers["tab.pauseAll"].run()}
+            onResumeAll={pageView ? undefined : () => handlers["tab.resumeAll"].run()}
             lensCount={lensCount}
             sidebarCollapsed={sidebarCollapsed}
             onExpandSidebar={() => setSidebarCollapsed(false)}
@@ -707,6 +740,7 @@ export function App() {
           onCollapse={setFilterCollapsed}
         />
         </div>
+        {selectMode && !pageView && <SelectionBar count={selected.length} allPaused={selected.length > 0 && selected.every((row) => row.status === "paused")} handlers={selectionHandlers(selected)} onClear={exitSelectMode} />}
         {updates.notice && (
           <div className={banner}>
             <span className="flex-1">

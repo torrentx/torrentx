@@ -813,5 +813,8 @@
   "login.hide": "Passwort verbergen",
   "login.reset": "Passwort vergessen? Setze es auf dem Host zurück: torrentx-server auth reset",
   "login.notEncrypted": "nicht verschlüsselt — für Fernzugriff hinter einen Reverse-Proxy stellen",
-  "login.desktop": "die Desktop-App meldet sich mit einem Einmal-Token an und zeigt diesen Bildschirm nie"
+  "login.desktop": "die Desktop-App meldet sich mit einem Einmal-Token an und zeigt diesen Bildschirm nie",
+  "select.hint": "Umschalt-Klick auf Torrents, um sie auszuwählen",
+  "select.count": "{n} ausgewählt",
+  "select.clear": "Auswahl aufheben (Esc)"
 }

@@ -813,5 +813,8 @@
   "login.hide": "Ocultar contraseña",
   "login.reset": "¿Perdiste la contraseña? Restablécela desde el equipo: torrentx-server auth reset",
   "login.notEncrypted": "sin cifrar — ponlo detrás de un proxy inverso para el acceso remoto",
-  "login.desktop": "la aplicación de escritorio inicia sesión con un token de un solo uso y nunca muestra esta pantalla"
+  "login.desktop": "la aplicación de escritorio inicia sesión con un token de un solo uso y nunca muestra esta pantalla",
+  "select.hint": "Mayús-clic en torrents para seleccionarlos",
+  "select.count": "{n} seleccionados",
+  "select.clear": "Borrar selección (Esc)"
 }

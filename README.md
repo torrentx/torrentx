@@ -56,7 +56,9 @@ and start now or paused.
 ### The torrent list
 
 - Live progress, speeds, peers, ratio, state, tags, category and tracker for each torrent.
-- Click a row to open it; ⌘-click / ⇧-click to select several; keyboard cursor with ↑ ↓ and Enter.
+- Click a row to open it; keyboard cursor with ↑ ↓ and Enter. Tap ⇧ (or ⇧-click / ⌘-click a row) for selection
+  mode: clicks pick torrents and a bar above the list runs the row actions on all of them; Esc leaves it.
+- Pause all / resume all in the tab from the top bar.
 - Drag column borders to resize, reorder columns in a popup; compact rows; collapsible sidebar.
 - Tags and one category per torrent, edited from a picker (row menu, tags cell, detail header or ⌘L).
 - Pause, resume, remove (with or without data), verify, move data, rename, copy magnet, show in file manager.

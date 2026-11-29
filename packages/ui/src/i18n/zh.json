@@ -813,5 +813,8 @@
   "login.hide": "隐藏密码",
   "login.reset": "忘记密码？在主机上重置：torrentx-server auth reset",
   "login.notEncrypted": "未加密 — 远程访问请放在反向代理后面",
-  "login.desktop": "桌面应用使用一次性令牌自动登录，从不显示此界面"
+  "login.desktop": "桌面应用使用一次性令牌自动登录，从不显示此界面",
+  "select.hint": "按住 Shift 点击种子进行选择",
+  "select.count": "已选 {n} 个",
+  "select.clear": "清除选择 (Esc)"
 }

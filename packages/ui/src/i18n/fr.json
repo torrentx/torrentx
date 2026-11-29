@@ -813,5 +813,8 @@
   "login.hide": "Masquer le mot de passe",
   "login.reset": "Mot de passe perdu ? Réinitialisez-le depuis l'hôte : torrentx-server auth reset",
   "login.notEncrypted": "non chiffré — placez-le derrière un proxy inverse pour l'accès à distance",
-  "login.desktop": "l'application de bureau se connecte avec un jeton à usage unique et n'affiche jamais cet écran"
+  "login.desktop": "l'application de bureau se connecte avec un jeton à usage unique et n'affiche jamais cet écran",
+  "select.hint": "Maj-clic sur des torrents pour les sélectionner",
+  "select.count": "{n} sélectionné(s)",
+  "select.clear": "Effacer la sélection (Échap)"
 }

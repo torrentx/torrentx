@@ -6,6 +6,8 @@ import {
     LogOut,
     PanelLeftClose,
     PanelLeftOpen,
+    Pause,
+    Play,
     Rows3,
     Search,
     Settings,
@@ -30,6 +32,9 @@ interface TopBarProps {
   title: string;
   /** Opens Spotlight; the trigger sits in the middle of the bar (hidden where `trailing` brings its own search). */
   onOpenPalette: () => void;
+  /** Pause / resume everything in the tab; only on tab pages (absent on a torrent or settings page). */
+  onPauseAll?: () => void;
+  onResumeAll?: () => void;
   /** Predicates in the active lens; null without a lens. */
   lensCount: number | null;
   sidebarCollapsed: boolean;
@@ -52,7 +57,7 @@ const on = "border-ui-accent-line bg-ui-accent-soft text-ui-accent";
 
 // `data-tauri-drag-region="deep"`: the whole bar, texts included, drags the window and a double click
 // maximizes it; Tauri leaves buttons and inputs alone.
-export function TopBar({ crumb, trailing, title, onOpenPalette, lensCount, sidebarCollapsed, onExpandSidebar, onCollapseSidebar, compact, onToggleDensity, filterBarOpen, onToggleFilterBar, terminalOpen, onToggleTerminal, onOpenSettings, onLogout }: TopBarProps) {
+export function TopBar({ crumb, trailing, title, onOpenPalette, onPauseAll, onResumeAll, lensCount, sidebarCollapsed, onExpandSidebar, onCollapseSidebar, compact, onToggleDensity, filterBarOpen, onToggleFilterBar, terminalOpen, onToggleTerminal, onOpenSettings, onLogout }: TopBarProps) {
   const { t } = useUi();
   const paletteKey = usableKeys(commandById("palette.open")?.keys ?? [], isTauri())[0];
   // Between two flex-1 spacers: centered while both sides fit, and it never overlaps them.
@@ -125,6 +130,16 @@ export function TopBar({ crumb, trailing, title, onOpenPalette, lensCount, sideb
       )}
       {trailing ?? (
       <div className="flex items-center gap-[4px]">
+        {onResumeAll && (
+          <button data-command="tab.resumeAll" className={`${action} ${off}`} onClick={onResumeAll} title={t("cmd.tab.resumeAll")}>
+            <Play size={16} />
+          </button>
+        )}
+        {onPauseAll && (
+          <button data-command="tab.pauseAll" className={`${action} ${off}`} onClick={onPauseAll} title={t("cmd.tab.pauseAll")}>
+            <Pause size={16} />
+          </button>
+        )}
         <button data-command="filterBar.toggle" className={`${action} ${filterBarOpen ? on : off}`} onClick={onToggleFilterBar} title={t("cmd.filterBar.toggle")} aria-pressed={filterBarOpen}>
           <ListFilter size={16} />
         </button>
