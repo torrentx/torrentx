@@ -116,9 +116,10 @@ async fn connect(app: &AppHandle, config_path: &Path) -> Result<(String, String)
     }
 }
 
-/// Frameless: the web UI header draws the window controls and drag area.
-/// Transparent on macOS/Linux so the page can round its corners; Windows 11 rounds
-/// undecorated windows itself and transparency there drops the shadow.
+/// macOS: the native frame with a hidden, overlaid title bar, so the system draws the shadow, the 1px edge,
+/// the rounded corners and the traffic lights (placed in the web header's 54px bar).
+/// Elsewhere frameless: the web UI draws the window buttons; Linux is transparent so the page can round its
+/// corners, Windows 11 rounds undecorated windows itself and transparency there drops the shadow.
 fn open_window(app: &AppHandle, url: &str, visible: bool) -> tauri::Result<()> {
     #[allow(unused_mut)]
     let mut url: tauri::Url = url.parse().expect("server URL is valid");
@@ -130,13 +131,19 @@ fn open_window(app: &AppHandle, url: &str, visible: bool) -> tauri::Result<()> {
     }
     let builder = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::External(url))
         .title("TorrentX")
-        .decorations(false)
         .shadow(true)
         .resizable(true)
         .inner_size(1100.0, 720.0)
         .min_inner_size(900.0, 600.0)
         .visible(visible);
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true)
+        .traffic_light_position(tauri::LogicalPosition::new(16.0, 25.0));
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.decorations(false);
+    #[cfg(target_os = "linux")]
     let builder = builder.transparent(true);
     builder.build()?;
     Ok(())

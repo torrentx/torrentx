@@ -27,7 +27,8 @@ html[data-desktop][data-window="linux"] #root {
   border-radius: 12px;
 }
 
-/* Windows 11 rounds the window itself. */
+/* macOS (native frame) and Windows 11 round the window themselves. */
+html[data-desktop][data-window="mac"] #root,
 html[data-desktop][data-window="windows"] #root {
   border-radius: 0;
 }

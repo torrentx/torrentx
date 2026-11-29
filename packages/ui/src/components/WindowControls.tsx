@@ -17,24 +17,14 @@ function useMaximized() {
 
 /**
  * Desktop window only: close (hide to tray), minimize, maximize. Rendered once by the Shell, pinned to the
- * window corner so it never moves when the sidebar collapses or the view changes: macOS dots top-left,
- * Windows caption buttons and Linux round buttons top-right. `WindowControlsSpace` reserves their room.
- * The dot colors are the OS's, not the theme's.
+ * window corner so it never moves when the sidebar collapses or the view changes: Windows caption buttons and
+ * Linux round buttons top-right (macOS uses its native traffic lights). `WindowControlsSpace` reserves their room.
  */
 export function WindowControls() {
   const { t } = useUi();
   const maximized = useMaximized();
-  if (!isTauri()) return null;
-  if (WINDOW_STYLE === "mac") {
-    const dot = "h-[11px] w-[11px] rounded-full";
-    return (
-      <div className="absolute left-[14px] top-[21px] z-50 flex h-[12px] items-center gap-[7px]">
-        <button aria-label={t("window.close")} onClick={closeWindow} className={`${dot} bg-[#FF5F57]`} />
-        <button aria-label={t("window.minimize")} onClick={minimizeWindow} className={`${dot} bg-[#FEBC2E]`} />
-        <button aria-label={t("window.maximize")} onClick={toggleMaximizeWindow} className={`${dot} bg-[#28C840]`} />
-      </div>
-    );
-  }
+  // macOS draws its own traffic lights (native frame, overlay title bar).
+  if (!isTauri() || WINDOW_STYLE === "mac") return null;
   const maxLabel = t(maximized ? "window.restore" : "window.maximize");
   const MaxIcon = maximized ? Copy : Square;
   if (WINDOW_STYLE === "windows") {
@@ -70,12 +60,13 @@ export function WindowControls() {
 }
 
 /**
- * Empty, draggable room for the pinned window buttons. `left` is the macOS dots (3 × 11px + 2 × 7px), placed in the
+ * Empty, draggable room for the pinned window buttons. `left` is the native macOS traffic lights (at x = 16, ~54px
+ * wide), placed in the
  * sidebar head or the collapsed top bar; `right` ends the top bar on Windows (138px of buttons) and Linux (88px plus
  * its 14px inset), leaving a 12px gap.
  */
 export function WindowControlsSpace({ side }: { side: "left" | "right" }) {
   if (!isTauri() || (side === "left") !== (WINDOW_STYLE === "mac")) return null;
-  const width = side === "left" ? "w-[47px]" : WINDOW_STYLE === "windows" ? "w-[126px]" : "w-[90px]";
+  const width = side === "left" ? "w-[60px]" : WINDOW_STYLE === "windows" ? "w-[126px]" : "w-[90px]";
   return <span data-tauri-drag-region className={`${width} shrink-0 self-stretch`} />;
 }
