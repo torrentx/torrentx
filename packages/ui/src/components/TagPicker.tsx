@@ -75,7 +75,7 @@ export function TagPicker({ torrents, tags, categories, anchor, onClose, onChang
   return (
     <>
       <button className="fixed inset-0 z-40 cursor-default" aria-label={t("common.close")} onClick={onClose} />
-      <div role="dialog" aria-label={t("action.tags")} onKeyDown={onKey} style={{ ...style, width: WIDTH }} className="fixed z-50 flex max-h-[380px] flex-col overflow-hidden rounded-[10px] border border-ui-border-strong bg-ui-surface shadow-xl">
+      <div role="dialog" aria-label={t("action.tags")} onKeyDown={onKey} style={{ ...style, width: WIDTH }} className="fixed z-50 flex max-h-[380px] flex-col overflow-hidden rounded-[10px] border border-ui-border-strong bg-ui-surface shadow-xl animate-pop-in">
         <form onSubmit={createTag} className="flex items-center gap-[7px] border-b border-ui-border px-[10px] py-[8px]">
           <Search size={13} className="shrink-0 text-ui-text-3" />
           <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={t("picker.filter")} aria-label={t("picker.filter")} className="min-w-0 flex-1 bg-transparent font-code text-[12px] text-ui-text placeholder:text-ui-text-3 focus:outline-none" />

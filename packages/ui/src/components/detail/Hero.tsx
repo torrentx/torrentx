@@ -99,7 +99,7 @@ export function Hero({ d, history, onAction, play, playHint }: HeroProps) {
             {d.name}
           </h2>
           <div className="flex flex-wrap items-center gap-[9px] font-code text-[10px] text-ui-text-3">
-            <span className={`flex items-center gap-[5px] rounded-[6px] px-[8px] py-[3px] ${style.badge}`}>
+            <span className={`flex items-center gap-[5px] rounded-[6px] px-[8px] py-[3px] transition-colors duration-300 ${style.badge}`}>
               <span className={`h-[6px] w-[6px] rounded-full ${style.dot}`} /> {t(`state.${state}`)}
             </span>
             <span>{bytes(d.size)}</span>
@@ -173,7 +173,7 @@ export function Hero({ d, history, onAction, play, playHint }: HeroProps) {
             {menu && (
               <>
                 <button className="fixed inset-0 z-40 cursor-default" aria-label={t("common.close")} onClick={() => setMenu(false)} />
-                <div className="absolute right-0 top-full z-50 mt-[4px] w-[240px] overflow-hidden rounded-[10px] border border-ui-border-strong bg-ui-surface py-[4px] shadow-xl">
+                <div className="absolute right-0 top-full z-50 mt-[4px] w-[240px] origin-top-right animate-pop-in overflow-hidden rounded-[10px] border border-ui-border-strong bg-ui-surface py-[4px] shadow-xl">
                   {(
                     [
                       ["tags", Tag, undefined],
@@ -199,7 +199,7 @@ export function Hero({ d, history, onAction, play, playHint }: HeroProps) {
       <div className="relative isolate flex min-h-[110px] items-end overflow-hidden px-[18px] py-[10px] -mx-[18px] -mb-[16px]">
         <div className="absolute inset-0 -z-10 flex items-end gap-[2px]" aria-label={t("detail.graph")} role="img">
           {/* With no traffic the bars are flat: a faint fill keeps the progress readable. */}
-          <span className={`absolute inset-y-0 left-0 opacity-10 ${style.dot}`} style={{ width: `${d.progress * 100}%` }} />
+          <span className={`absolute inset-y-0 left-0 opacity-10 transition-[width] duration-1000 ease-linear motion-reduce:transition-none ${style.dot}`} style={{ width: `${d.progress * 100}%` }} />
           {bars.map((v, i) => (
             <span
               key={i}
@@ -207,7 +207,7 @@ export function Hero({ d, history, onAction, play, playHint }: HeroProps) {
               style={{ height: `${Math.max((v / peak) * 76, v > 0 ? 6 : 2)}%` }}
             />
           ))}
-          <span className={`absolute inset-y-0 w-[2px] ${style.dot}`} style={{ left: `min(${d.progress * 100}%, calc(100% - 2px))` }} />
+          <span className={`absolute inset-y-0 w-[2px] transition-[left] duration-1000 ease-linear motion-reduce:transition-none ${style.dot}`} style={{ left: `min(${d.progress * 100}%, calc(100% - 2px))` }} />
         </div>
         <div className="flex flex-wrap items-end gap-[8px]">
           {stats.map(([value, label, tone], i) => (

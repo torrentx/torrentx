@@ -39,7 +39,7 @@ export function MiniBar({ value, tone = "bg-ui-accent", width = "flex-1" }: { va
   return (
     <span className="flex items-center gap-[7px]">
       <span className={`${width} h-[5px] overflow-hidden rounded-[3px] bg-ui-surface-3`}>
-        <span className={`block h-full rounded-[3px] ${tone}`} style={{ width: `${Math.min(Math.max(value, 0), 100)}%` }} />
+        <span className={`block h-full rounded-[3px] transition-[width] duration-1000 ease-linear motion-reduce:transition-none ${tone}`} style={{ width: `${Math.min(Math.max(value, 0), 100)}%` }} />
       </span>
       <span className="w-[38px] text-right font-code text-[10px] tabular-nums text-ui-text-3">{Math.floor(value)}%</span>
     </span>

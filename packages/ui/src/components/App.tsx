@@ -635,7 +635,7 @@ export function App() {
 
   const detailTorrent = detailView ? list.find((x) => x.id === detailView.id) : undefined;
 
-  const banner = "flex shrink-0 items-center gap-[10px] border-b border-ui-border bg-ui-accent-soft px-[16px] py-[8px] text-[12px] text-ui-accent";
+  const banner = "animate-banner-in flex shrink-0 items-center gap-[10px] border-b border-ui-border bg-ui-accent-soft px-[16px] py-[8px] text-[12px] text-ui-accent";
 
   return (
     <UiContext.Provider value={ui}>

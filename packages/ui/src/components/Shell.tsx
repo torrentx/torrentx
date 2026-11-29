@@ -22,8 +22,8 @@ export function Shell({ sidebar, top, status, children, onCloseSidebar, onDragOv
       <WindowControls />
       {sidebar && (
         <>
-          <div className="contents max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:flex max-md:max-w-[85vw] max-md:shadow-xl">{sidebar}</div>
-          <button type="button" tabIndex={-1} aria-label={t("sidebar.collapse")} onClick={onCloseSidebar} className="fixed inset-0 z-30 bg-ui-bg/70 md:hidden" />
+          <div className="contents max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:flex max-md:max-w-[85vw] max-md:shadow-xl max-md:animate-drawer-in">{sidebar}</div>
+          <button type="button" tabIndex={-1} aria-label={t("sidebar.collapse")} onClick={onCloseSidebar} className="fixed inset-0 z-30 animate-fade-in bg-ui-bg/70 md:hidden" />
         </>
       )}
       <div className="flex min-w-0 flex-1 flex-col">

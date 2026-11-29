@@ -586,7 +586,7 @@ export function Palette(props: PaletteProps) {
 
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal aria-label={t("palette.title")}>
-      <button className="absolute inset-0 cursor-default bg-ui-bg/60 backdrop-blur-[7px]" aria-label={t("common.close")} tabIndex={-1} onClick={onClose} />
+      <button className="absolute inset-0 cursor-default animate-fade-in bg-ui-bg/60 backdrop-blur-[7px]" aria-label={t("common.close")} tabIndex={-1} onClick={onClose} />
       <div
         onDragOver={(e) => {
           if (!e.dataTransfer.types.includes("Files")) return;
@@ -595,7 +595,7 @@ export function Palette(props: PaletteProps) {
         }}
         onDragLeave={() => setDropping(false)}
         onDrop={handleDrop}
-        className={`absolute left-1/2 top-[96px] flex ${dropping ? "ring-2 ring-ui-accent" : ""} max-h-[calc(100vh-120px)] ${addSource ? "w-[860px]" : "w-[720px]"} max-w-[calc(100vw-32px)] -translate-x-1/2 flex-col overflow-hidden rounded-[18px] border border-ui-border-strong bg-ui-surface font-ui shadow-[0_24px_60px_rgba(0,0,0,0.66)]`}
+        className={`absolute inset-x-0 top-[96px] mx-auto flex ${dropping ? "ring-2 ring-ui-accent" : ""} max-h-[calc(100vh-120px)] ${addSource ? "w-[860px]" : "w-[720px]"} max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-[18px] border border-ui-border-strong bg-ui-surface font-ui shadow-[0_24px_60px_rgba(0,0,0,0.66)] animate-rise-in`}
       >
         <div className="flex h-[66px] shrink-0 items-center gap-[12px] border-b border-ui-border px-[18px]">
           {command ? (

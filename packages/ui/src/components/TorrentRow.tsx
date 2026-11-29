@@ -119,7 +119,7 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
     progress: (
         <div key="progress" className={`${COLUMNS.progress} flex flex-col gap-[4px]`}>
           <div className="h-[5px] w-full overflow-hidden rounded-[3px] bg-ui-surface-3">
-            <div className={`h-[5px] rounded-[3px] ${style.dot}`} style={{ width: `${torrent.progress * 100}%` }} />
+            <div className={`h-[5px] rounded-[3px] transition-[width,background-color] duration-[1500ms] ease-linear motion-reduce:transition-none ${style.dot}`} style={{ width: `${torrent.progress * 100}%` }} />
           </div>
           {!compact && <span className="font-code text-[10px] text-ui-text-2">{done ? t("row.done") : percent(torrent.progress)}</span>}
         </div>
@@ -156,7 +156,7 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
     ),
     state: (
         <div key="state" className={COLUMNS.state}>
-          <span className={`inline-block rounded-[6px] px-[7px] py-[3px] font-code text-[10px] ${style.badge}`}>{t(`state.${state}`)}</span>
+          <span className={`inline-block rounded-[6px] px-[7px] py-[3px] font-code text-[10px] transition-colors duration-300 ${style.badge}`}>{t(`state.${state}`)}</span>
         </div>
     ),
     tags: (
@@ -218,7 +218,7 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
           <path d={graph.up} className="fill-none stroke-ui-cyan/30" vectorEffect="non-scaling-stroke" />
         </svg>
       )}
-      <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${style.dot}`} />
+      <span className={`h-[7px] w-[7px] shrink-0 rounded-full transition-colors duration-300 ${style.dot}`} />
       {order.map((column) => (widths[column] ? cloneElement(cells[column], { style: { width: widths[column], overflow: "hidden", textOverflow: "ellipsis" } }) : cells[column]))}
       <span aria-hidden className="w-[14px] shrink-0" />
       {/* Quick actions float over the row's right end; data columns never move. */}
@@ -237,7 +237,7 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
             <MoreVertical size={14} />
           </button>
           {menuOpen && (
-            <div className="absolute right-0 top-full z-50 mt-[4px] w-[240px] overflow-hidden rounded-[10px] border border-ui-border-strong bg-ui-surface py-[4px] shadow-xl">
+            <div className="absolute right-0 top-full z-50 mt-[4px] w-[240px] origin-top-right animate-pop-in overflow-hidden rounded-[10px] border border-ui-border-strong bg-ui-surface py-[4px] shadow-xl">
               {isPaused ? (
                 <MenuItem icon={<Play size={14} />} label={t("action.resume")} action="resume" onAction={act} />
               ) : (

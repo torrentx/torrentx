@@ -114,3 +114,22 @@
   --ui-accent-soft: 220 243 227;
   --ui-accent-line: 158 215 179;
 }
+
+/* Reduced motion: entrances keep their fade but lose movement and scale; progress stops gliding. */
+@keyframes tx-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* `:root` outranks the Tailwind utilities, which load after this file. */
+  :root .animate-pop-in,
+  :root .animate-rise-in,
+  :root .animate-banner-in {
+    animation-name: tx-fade;
+  }
+  :root .animate-drawer-in {
+    animation: none;
+  }
+}

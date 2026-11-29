@@ -52,7 +52,7 @@ export function Modal({ title, onClose, children, footer, width = "max-w-lg" }: 
   };
 
   return (
-    <div className="fixed inset-0 bg-ui-bg/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-ui-bg/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
       <div
         ref={panel}
         role="dialog"
@@ -60,7 +60,7 @@ export function Modal({ title, onClose, children, footer, width = "max-w-lg" }: 
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className={`bg-ui-surface border border-ui-border rounded-lg shadow-xl w-full ${width} max-h-[90vh] flex flex-col focus:outline-none`}
+        className={`bg-ui-surface border border-ui-border rounded-lg shadow-xl w-full ${width} animate-rise-in max-h-[90vh] flex flex-col focus:outline-none`}
       >
         <div className="flex justify-between items-center p-4 border-b border-ui-border">
           <h2 id={titleId} className="text-ui-text font-semibold flex items-center">{title}</h2>

@@ -212,7 +212,7 @@ function SidebarTab({ tab, active, count, error, lensCount, menuOpen, onMenu, re
       {menuOpen && (
         <>
           <button className="fixed inset-0 z-40 cursor-default" aria-label={t("common.close")} onClick={() => onMenu(false)} />
-          <div className="absolute right-0 top-full z-50 mt-[4px] w-[160px] overflow-hidden rounded-[10px] border border-ui-border-strong bg-ui-surface py-[4px] shadow-xl">
+          <div className="absolute right-0 top-full z-50 mt-[4px] w-[160px] origin-top-right animate-pop-in overflow-hidden rounded-[10px] border border-ui-border-strong bg-ui-surface py-[4px] shadow-xl">
             <button className={menuItem} onClick={() => edit("name")}>
               {t("tabs.rename")}
             </button>

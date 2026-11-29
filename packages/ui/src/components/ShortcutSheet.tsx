@@ -28,8 +28,8 @@ export function ShortcutSheet({ desktop, onClose }: { desktop: boolean; onClose:
 
   return (
     <div className="fixed inset-0 z-[60]" role="dialog" aria-modal aria-label={t("sheet.title")}>
-      <button className="absolute inset-0 cursor-default bg-ui-bg/60 backdrop-blur-[7px]" aria-label={t("common.close")} tabIndex={-1} onClick={onClose} />
-      <div className="absolute left-1/2 top-[64px] flex max-h-[calc(100vh-110px)] w-[880px] max-w-[calc(100vw-32px)] -translate-x-1/2 flex-col overflow-hidden rounded-[18px] border border-ui-border-strong bg-ui-surface font-ui shadow-[0_24px_60px_rgba(0,0,0,0.66)]">
+      <button className="absolute inset-0 cursor-default animate-fade-in bg-ui-bg/60 backdrop-blur-[7px]" aria-label={t("common.close")} tabIndex={-1} onClick={onClose} />
+      <div className="absolute inset-x-0 top-[64px] mx-auto flex max-h-[calc(100vh-110px)] w-[880px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-[18px] border border-ui-border-strong bg-ui-surface font-ui shadow-[0_24px_60px_rgba(0,0,0,0.66)] animate-rise-in">
         <div className="flex items-center gap-[10px] border-b border-ui-border px-[18px] py-[14px]">
           <Keyboard size={16} className="text-ui-accent" />
           <span className="text-[14px] font-semibold text-ui-text">{t("sheet.title")}</span>

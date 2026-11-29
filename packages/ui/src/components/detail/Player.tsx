@@ -29,7 +29,7 @@ export function Player({ name, src, local, onClose, onCopy, onExternal }: Player
   const button = "flex items-center gap-[6px] rounded-[8px] border border-ui-border-strong bg-ui-surface-2 px-[10px] py-[6px] text-[12px] text-ui-text hover:border-ui-text-3";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ui-bg/90 p-[24px] backdrop-blur-sm" role="dialog" aria-modal aria-label={name}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ui-bg/90 p-[24px] backdrop-blur-sm animate-fade-in" role="dialog" aria-modal aria-label={name}>
       <div className="flex max-h-full w-full max-w-[1100px] flex-col overflow-hidden rounded-[12px] border border-ui-border bg-ui-surface">
         <div className="flex items-center gap-[10px] border-b border-ui-border px-[14px] py-[9px]">
           <span className="min-w-0 flex-1 truncate font-code text-[12px] text-ui-text" title={name}>
