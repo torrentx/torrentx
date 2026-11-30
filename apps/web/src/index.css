@@ -36,3 +36,84 @@ html[data-desktop][data-window="windows"] #root {
 html[data-desktop][data-maximized] #root {
   border-radius: 0;
 }
+
+/* Page transitions (lib/route.ts): the main column slides in from the side it was entered from; the sidebar and
+   the rest of the window (the root group) swap without moving. */
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(tx-main) {
+  animation: 120ms ease-in both tx-page-out;
+}
+::view-transition-new(tx-main) {
+  animation: 240ms cubic-bezier(0.16, 1, 0.3, 1) both tx-page-in;
+}
+html[data-nav="back"]::view-transition-new(tx-main) {
+  animation-name: tx-page-back;
+}
+@keyframes tx-page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes tx-page-in {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+@keyframes tx-page-back {
+  from {
+    opacity: 0;
+    translate: -24px 0;
+  }
+}
+
+/* The terminal panel rises from the status bar. */
+.animate-panel-up {
+  animation: tx-panel-up 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes tx-panel-up {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    clip-path: inset(16px 0 0 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-panel-up {
+    animation-name: tx-fade-only;
+  }
+}
+@keyframes tx-fade-only {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Exits (the palette): faster than the entrance and kept at the end state until App unmounts it. */
+.animate-fade-out {
+  animation: tx-fade-out 130ms ease-in forwards;
+}
+.animate-sink-out {
+  animation: tx-sink-out 130ms ease-in forwards;
+}
+@keyframes tx-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes tx-sink-out {
+  to {
+    opacity: 0;
+    scale: 0.98;
+    translate: 0 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-sink-out {
+    animation-name: tx-fade-out;
+  }
+}

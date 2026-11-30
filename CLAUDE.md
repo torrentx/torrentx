@@ -74,6 +74,9 @@ openspec/                   specs and change proposals
   and keeps a session snapshot behind the `restore lens` pill. On built-in tabs "Save as tab" is the only write path to the sidebar.
 - **Addresses**: `#/tab/<id>` and `#/torrent/<id>/<section>` (`lib/route.ts`); browser back/forward move between
   views; an address never carries a lens; a stale tab or torrent address opens a tab with a notice.
+  Moving between the list, a torrent and settings runs as a view transition (`withTransition`; the main column is
+  `tx-main`, keyframes in `apps/web/src/index.css`); tabs and sections swap at once. The sidebar stays mounted and its
+  column width animates; the terminal rises in (`animate-panel-up`). All of it is skipped under reduced motion.
 - **Detail page** (`components/detail/`): opened with Enter or a plain click (⌘-click / ⇧-click select). The list and
   its filter bar stay mounted but hidden, so ⌘[ / the breadcrumb return to the same scroll and lens. Sections
   Overview, Files, Peers, Trackers, Web seeds, Pieces each have a mini filter bar in the same query language

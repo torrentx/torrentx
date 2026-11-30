@@ -39,7 +39,7 @@ export function Terminal({ onClose, onChanged }: { onClose: () => void; onChange
   };
 
   return (
-    <div className="border-t border-ui-border bg-ui-bg h-64 overflow-y-auto p-4 text-sm font-mono">
+    <div className="animate-panel-up border-t border-ui-border bg-ui-bg h-64 overflow-y-auto p-4 text-sm font-mono">
       <div className="flex justify-between items-center mb-2">
         <span className="text-ui-accent font-semibold">{t("terminal.title")}</span>
         <button className="text-ui-accent hover:text-ui-text" onClick={onClose} aria-label={t("common.close")}>

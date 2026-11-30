@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { isSection, SECTIONS, type Section } from "./detail";
 import { isSettingsSection, type SettingsSection } from "./settings";
 
@@ -40,6 +41,17 @@ export type LeaveGuard = (proceed: () => void) => boolean;
 
 const leaves = (from: View, next: View) => from.kind === "settings" && next.kind !== "settings";
 
+/**
+ * Moving between the list, a torrent and settings runs as a view transition (index.css animates `tx-main`);
+ * tab and section changes swap at once. No-op where the API is missing or motion is reduced.
+ */
+function withTransition(from: View, next: View, apply: () => void) {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (from.kind === next.kind || reduce || !document.startViewTransition) return apply();
+  document.documentElement.dataset.nav = next.kind === "tab" ? "back" : "forward";
+  document.startViewTransition(() => flushSync(apply));
+}
+
 export interface Route {
   view: View;
   /** The tab the list shows; while another page is open, the tab it was opened from. */
@@ -56,30 +68,40 @@ export function useRoute(): Route {
   const current = useRef(view);
   current.current = view;
   const guard = useRef<LeaveGuard | null>(null);
+  // The hash `go` just set: its `hashchange` is ours, already applied (or applying inside a view transition).
+  const ownHash = useRef<string | null>(null);
   const lastTab = useRef(view.kind === "tab" ? view.tabId : ALL_TAB);
   if (view.kind === "tab") lastTab.current = view.tabId;
   const go = useCallback((next: View, replace: boolean) => {
     const move = () => {
       const hash = hashOf(next);
       if (replace) window.history.replaceState(null, "", hash);
-      else if (window.location.hash !== hash) window.location.hash = hash;
+      else if (window.location.hash !== hash) {
+        ownHash.current = hash;
+        window.location.hash = hash;
+      }
       // Not waiting for `hashchange`: callers may change the tab list right after.
+      const from = current.current;
       current.current = next;
-      setView(next);
+      withTransition(from, next, () => setView(next));
     };
     if (leaves(current.current, next) && guard.current && !guard.current(move)) return;
     move();
   }, []);
   useEffect(() => {
     const sync = () => {
+      const own = ownHash.current === window.location.hash;
+      ownHash.current = null;
+      if (own) return;
       const next = read();
       // Browser back/forward already changed the address: put it back while the user decides.
       if (leaves(current.current, next) && guard.current && !guard.current(() => go(next, false))) {
         window.history.pushState(null, "", hashOf(current.current));
         return;
       }
+      const from = current.current;
       current.current = next;
-      setView(next);
+      withTransition(from, next, () => setView(next));
     };
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);

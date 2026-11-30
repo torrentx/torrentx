@@ -33,8 +33,16 @@ import { Palette } from "./Palette";
 import { ShortcutSheet } from "./ShortcutSheet";
 
 // Loaded on first use: the list view ships without the detail page, player and settings code.
-const DetailPage = lazy(() => import("./detail/DetailPage").then((m) => ({ default: m.DetailPage })));
-const SettingsPage = lazy(() => import("./settings/SettingsPage").then((m) => ({ default: m.SettingsPage })));
+/** Matches `.animate-sink-out` in apps/web/src/index.css. */
+const PALETTE_EXIT_MS = 130;
+const loadDetail = () => import("./detail/DetailPage");
+const loadSettings = () => import("./settings/SettingsPage");
+const DetailPage = lazy(() => loadDetail().then((m) => ({ default: m.DetailPage })));
+const SettingsPage = lazy(() => loadSettings().then((m) => ({ default: m.SettingsPage })));
+// Fetched once the app is idle, so opening a torrent or settings never shows an empty page while its chunk loads.
+// Safari / WKWebView has no requestIdleCallback: a timeout stands in.
+const idle = (fn: () => void) => ("requestIdleCallback" in window ? window.requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 1500));
+if (typeof window !== "undefined") idle(() => void loadSettings().then(loadDetail).catch(() => {}));
 
 /** Below this width the sidebar is an overlay drawer, closed by default. */
 const NARROW = "(max-width: 767px)";
@@ -144,6 +152,15 @@ export function App() {
   const [cursor, setCursor] = useState<string | null>(null);
   // The one panel: Spotlight / palette (`input` ">" = commands), optionally opened in its add flow.
   const [palette, setPalette] = useState<{ input: string; add?: AddSource } | null>(null);
+  // Closing plays the palette's exit, then unmounts it; opening again meanwhile cancels the close.
+  const [paletteClosing, setPaletteClosing] = useState(false);
+  const closePalette = () => setPaletteClosing(true);
+  useEffect(() => setPaletteClosing(false), [palette]);
+  useEffect(() => {
+    if (!paletteClosing) return;
+    const id = setTimeout(() => setPalette(null), PALETTE_EXIT_MS);
+    return () => clearTimeout(id);
+  }, [paletteClosing]);
   const pickRef = useRef<HTMLInputElement>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [renameRequest, setRenameRequest] = useState(0);
@@ -643,8 +660,8 @@ export function App() {
         onCloseSidebar={() => setSidebarCollapsed(true)}
         onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()}
         onDrop={onDropFiles}
+        sidebarOpen={!sidebarCollapsed}
         sidebar={
-          sidebarCollapsed ? null : (
             <Sidebar
               tabs={tabList}
               activeId={tabId}
@@ -662,7 +679,6 @@ export function App() {
               onSaveLens={hasLens(lens) && !ownTab ? () => setSaveOpen(true) : null}
               renameRequest={renameRequest}
             />
-          )
         }
         top={
           <TopBar
@@ -905,10 +921,11 @@ export function App() {
             onPauseMatches={(rows) => void pauseRows(notPaused(rows))}
             onTagMatches={(rows) => openPicker(rows)}
             onSheet={() => {
-              setPalette(null);
+              closePalette();
               setSheetOpen(true);
             }}
-            onClose={() => setPalette(null)}
+            closing={paletteClosing}
+            onClose={closePalette}
           />
         )}
         <input

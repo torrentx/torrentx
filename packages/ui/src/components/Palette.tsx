@@ -71,6 +71,8 @@ interface PaletteProps {
   onOpenFile: (torrentId: string, index: number) => void;
   onError: (e: unknown) => void;
   onClose: () => void;
+  /** Playing the exit animation; App unmounts the palette when it ends. */
+  closing?: boolean;
 }
 
 type Kind = "action" | "filter" | "filterAll" | "jump" | "create" | "all" | "add" | "file" | "pick" | "complete";
@@ -109,7 +111,7 @@ const iconBox = (node: ReactNode, tone = "bg-ui-surface-2 text-ui-text-2") => (
 
 /** ⌘T: one surface to jump, filter and act. `>` switches to commands only. */
 export function Palette(props: PaletteProps) {
-  const { initial, tabs, counts, activeTab, tabLabel, all, values, handlers, desktop, onApply, onJumpTab, onJumpTorrent, onOpenSettings, onCreateTab, onPauseMatches, onTagMatches, onSheet, initialAdd, settings, diskFree, onAdded, here = null, onOpenFile, onError, onClose } = props;
+  const { initial, tabs, counts, activeTab, tabLabel, all, values, handlers, desktop, onApply, onJumpTab, onJumpTorrent, onOpenSettings, onCreateTab, onPauseMatches, onTagMatches, onSheet, initialAdd, settings, diskFree, onAdded, here = null, onOpenFile, onError, onClose, closing = false } = props;
   const { t, gate } = useUi();
   // Add mode: the same panel grows downward into the add flow; Escape returns to the input.
   const [addSource, setAddSource] = useState<AddSource | null>(initialAdd ?? null);
@@ -585,8 +587,8 @@ export function Palette(props: PaletteProps) {
   );
 
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal aria-label={t("palette.title")}>
-      <button className="absolute inset-0 cursor-default animate-fade-in bg-ui-bg/60 backdrop-blur-[7px]" aria-label={t("common.close")} tabIndex={-1} onClick={onClose} />
+    <div className={`fixed inset-0 z-50 ${closing ? "pointer-events-none" : ""}`} role="dialog" aria-modal aria-label={t("palette.title")}>
+      <button className={`absolute inset-0 cursor-default ${closing ? "animate-fade-out" : "animate-fade-in"} bg-ui-bg/60 backdrop-blur-[7px]`} aria-label={t("common.close")} tabIndex={-1} onClick={onClose} />
       <div
         onDragOver={(e) => {
           if (!e.dataTransfer.types.includes("Files")) return;
@@ -595,7 +597,7 @@ export function Palette(props: PaletteProps) {
         }}
         onDragLeave={() => setDropping(false)}
         onDrop={handleDrop}
-        className={`absolute inset-x-0 top-[96px] mx-auto flex ${dropping ? "ring-2 ring-ui-accent" : ""} max-h-[calc(100vh-120px)] ${addSource ? "w-[860px]" : "w-[720px]"} max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-[18px] border border-ui-border-strong bg-ui-surface font-ui shadow-[0_24px_60px_rgba(0,0,0,0.66)] animate-rise-in`}
+        className={`absolute inset-x-0 top-[96px] mx-auto flex ${dropping ? "ring-2 ring-ui-accent" : ""} max-h-[calc(100vh-120px)] ${addSource ? "w-[860px]" : "w-[720px]"} max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-[18px] border border-ui-border-strong bg-ui-surface font-ui shadow-[0_24px_60px_rgba(0,0,0,0.66)] ${closing ? "animate-sink-out" : "animate-rise-in"}`}
       >
         <div className="flex h-[66px] shrink-0 items-center gap-[12px] border-b border-ui-border px-[18px]">
           {command ? (
