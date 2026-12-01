@@ -728,8 +728,6 @@ export function App() {
             engine={health?.engine}
             engineError={engineError}
             stats={stats.data}
-            terminalOpen={terminalOpen}
-            onToggleTerminal={() => setTerminalOpen(!terminalOpen)}
           />
         }
       >

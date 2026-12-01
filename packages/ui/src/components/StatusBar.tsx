@@ -1,4 +1,3 @@
-import { ChevronDown, ChevronUp, SquareTerminal } from "lucide-react";
 import type { EngineKind, Stats } from "@torrentx/api-client";
 import { useUi } from "../lib/context";
 import { bytes } from "../lib/format";
@@ -13,11 +12,9 @@ interface StatusBarProps {
   engine?: EngineKind;
   engineError: string | null;
   stats: Stats | null;
-  terminalOpen: boolean;
-  onToggleTerminal: () => void;
 }
 
-export function StatusBar({ shown, total, inTab, lensActive, engine, engineError, stats, terminalOpen, onToggleTerminal }: StatusBarProps) {
+export function StatusBar({ shown, total, inTab, lensActive, engine, engineError, stats }: StatusBarProps) {
   const { t } = useUi();
   const counts =
     lensActive && shown === 0 && inTab > 0
@@ -34,17 +31,6 @@ export function StatusBar({ shown, total, inTab, lensActive, engine, engineError
         </span>
       )}
       <span className="whitespace-nowrap">{t("status.free", { size: stats?.diskFree == null ? "—" : bytes(stats.diskFree) })}</span>
-      <button
-        data-command="terminal.toggle"
-        onClick={onToggleTerminal}
-        aria-expanded={terminalOpen}
-        className="flex items-center gap-[6px] rounded-[7px] border border-ui-border bg-ui-surface-2 px-[9px] py-[5px] text-ui-text-2 hover:border-ui-border-strong"
-      >
-        <SquareTerminal size={12} />
-        <span className="font-ui text-[11px]">{t("header.terminal")}</span>
-        <kbd className="font-code text-ui-text-3">⌃`</kbd>
-        {terminalOpen ? <ChevronDown size={12} className="text-ui-text-3" /> : <ChevronUp size={12} className="text-ui-text-3" />}
-      </button>
     </footer>
   );
 }
