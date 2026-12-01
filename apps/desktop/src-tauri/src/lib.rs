@@ -135,7 +135,17 @@ fn open_window(app: &AppHandle, url: &str, visible: bool) -> tauri::Result<()> {
         .resizable(true)
         .inner_size(1100.0, 720.0)
         .min_inner_size(900.0, 600.0)
-        .visible(visible);
+        .visible(visible)
+        // The webview opens no second window: links with target="_blank" (release notes, ...) go to the system browser.
+        .on_new_window({
+            let app = app.clone();
+            move |url, _| {
+                if matches!(url.scheme(), "http" | "https") {
+                    let _ = app.opener().open_url(url.as_str(), None::<&str>);
+                }
+                tauri::webview::NewWindowResponse::Deny
+            }
+        });
     #[cfg(target_os = "macos")]
     let builder = builder
         .title_bar_style(tauri::TitleBarStyle::Overlay)
