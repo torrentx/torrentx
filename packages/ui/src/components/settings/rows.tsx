@@ -8,7 +8,7 @@ export function Group({ title, caption, children }: { title: string; caption?: s
   return (
     <section className="w-full shrink-0 overflow-hidden rounded-[12px] border border-ui-border bg-ui-surface">
       <header className="flex items-center gap-[10px] border-b border-ui-border bg-ui-chrome-2 px-[16px] py-[12px]">
-        <h3 className="whitespace-nowrap text-[13px] font-semibold text-ui-text">{title}</h3>
+        <h2 className="whitespace-nowrap text-[13px] font-semibold text-ui-text">{title}</h2>
         {caption && <span className="min-w-0 flex-1 truncate font-code text-[10px] text-ui-text-3">{caption}</span>}
       </header>
       {children}

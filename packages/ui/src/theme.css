@@ -44,7 +44,7 @@
   --ui-border-strong: 191 199 194;
   --ui-text: 15 20 19;
   --ui-text-2: 62 71 67;
-  --ui-text-3: 96 106 100;
+  --ui-text-3: 90 100 94; /* 4.7:1 on chrome-2, the darkest light surface */
   --ui-amber: 138 96 0;
   --ui-amber-soft: 251 239 210;
   --ui-cyan: 11 115 131;
@@ -132,4 +132,10 @@
   :root .animate-drawer-in {
     animation: none;
   }
+}
+
+/* Placeholders use text-3 (≥4.5:1) instead of preflight's grey; `:root` outranks preflight, utilities still win. */
+:root ::placeholder {
+  color: rgb(var(--ui-text-3));
+  opacity: 1;
 }

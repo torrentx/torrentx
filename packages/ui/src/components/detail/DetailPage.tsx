@@ -34,7 +34,7 @@ function Item({ icon, label, value }: { icon: ReactNode; label: string; value: R
     <div className="flex items-start gap-[10px] py-[6px]">
       <span className="mt-[2px] text-ui-text-3">{icon}</span>
       <span className="min-w-0">
-        <span className="block font-code text-[9px] uppercase tracking-[1px] text-ui-text-3">{label}</span>
+        <span className="block font-code text-[10px] uppercase tracking-[1px] text-ui-text-3">{label}</span>
         <span className="block break-all text-[12px] text-ui-text">{value}</span>
       </span>
     </div>

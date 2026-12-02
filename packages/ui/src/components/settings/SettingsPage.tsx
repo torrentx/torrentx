@@ -166,11 +166,11 @@ export function SettingsPage(props: SettingsPageProps) {
         ))}
         <span className="flex-1" />
         <div className="mt-[10px] flex flex-col gap-[5px] rounded-[9px] border border-ui-border bg-ui-surface-2 p-[11px] max-md:hidden">
-          <span className="font-code text-[9px] tracking-[1.2px] text-ui-text-3">{t("set.engineBadge")}</span>
+          <span className="font-code text-[10px] tracking-[1.2px] text-ui-text-3">{t("set.engineBadge")}</span>
           <span className="break-all font-code text-[10px] text-ui-accent">
             {[caps?.engine, caps?.version].filter(Boolean).join(" ")} · {engine === "transmission" ? t("set.engine.remoteShort") : t("set.engine.embedded")}
           </span>
-          <span className="font-code text-[9px] leading-[13px] text-ui-text-3">{t("set.engine.capsNote")}</span>
+          <span className="font-code text-[10px] leading-[13px] text-ui-text-3">{t("set.engine.capsNote")}</span>
         </div>
       </nav>
       <div ref={body} className="flex min-w-0 flex-1 flex-col gap-[14px] overflow-y-auto px-[12px] py-[16px] md:px-[26px]">

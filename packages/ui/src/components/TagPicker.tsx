@@ -18,7 +18,7 @@ interface TagPickerProps {
 const WIDTH = 280;
 const HEIGHT = 380;
 const row = "flex w-full items-center gap-[8px] px-[10px] py-[6px] text-left text-[12px] text-ui-text-2 hover:bg-ui-surface-2 hover:text-ui-text";
-const head = "px-[10px] pb-[4px] pt-[8px] font-code text-[9px] tracking-[1.2px] text-ui-text-3";
+const head = "px-[10px] pb-[4px] pt-[8px] font-code text-[10px] tracking-[1.2px] text-ui-text-3";
 
 /** Tags (many) and category (one) for one or more torrents; every click saves. */
 export function TagPicker({ torrents, tags, categories, anchor, onClose, onChanged, onError }: TagPickerProps) {

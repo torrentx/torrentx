@@ -11,7 +11,7 @@ export interface Column {
 /** A section table header: clicking a column edits the section lens's `sort:` chip, nothing else. */
 export function TableHeader({ columns, sort, onSort, lead }: { columns: Column[]; sort?: SortKey; onSort: (field: string) => void; lead?: ReactNode }) {
   return (
-    <div className="flex shrink-0 items-center gap-[10px] border-b border-ui-border px-[22px] py-[9px] font-code text-[9px] uppercase tracking-[1px] text-ui-text-3">
+    <div className="flex shrink-0 items-center gap-[10px] border-b border-ui-border px-[22px] py-[9px] font-code text-[10px] uppercase tracking-[1px] text-ui-text-3">
       {lead}
       {columns.map((c) =>
         c.field ? (

@@ -63,7 +63,7 @@ export function ColumnsMenu({ order, onOrder, widths, onWidths, onClose }: Colum
         className="absolute right-[8px] top-full z-50 mt-[4px] w-[230px] overflow-hidden rounded-[10px] border border-ui-border-strong bg-ui-surface font-ui text-[12px] tracking-normal shadow-xl origin-top-right animate-pop-in"
       >
         <div className="flex items-center justify-between border-b border-ui-border px-[10px] py-[8px]">
-          <span className="font-code text-[9px] tracking-[1.2px] text-ui-text-3">{t("columns.title")}</span>
+          <span className="font-code text-[10px] tracking-[1.2px] text-ui-text-3">{t("columns.title")}</span>
           <button className="flex items-center gap-[4px] text-[11px] text-ui-text-3 hover:text-ui-text" onClick={() => {
               onOrder(COLUMN_ORDER);
               onWidths({});

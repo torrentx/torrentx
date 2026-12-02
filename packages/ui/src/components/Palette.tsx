@@ -729,7 +729,7 @@ export function Palette(props: PaletteProps) {
             {sections.map((section, si) => (
               <div key={section.id} className="flex flex-col gap-[2px]">
                 {section.label && (
-                  <div className="flex items-center gap-[8px] px-[18px] pb-[6px] pt-[12px] font-code text-[9px] text-ui-text-3">
+                  <div className="flex items-center gap-[8px] px-[18px] pb-[6px] pt-[12px] font-code text-[10px] text-ui-text-3">
                     <span className="tracking-[1.2px]">{section.label}</span>
                     <span className="flex-1" />
                     {section.right && <span>{section.right}</span>}

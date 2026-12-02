@@ -101,7 +101,7 @@ export function FilterBuilder({ query, tabName, all, values, onApply, onSaveAsTa
               placeholder={t("builder.value")}
               onChange={(e) => patch({ value: e.target.value })}
             />
-            <span className="shrink-0 text-[9px] text-ui-text-3">{hint(row)}</span>
+            <span className="shrink-0 text-[10px] text-ui-text-3">{hint(row)}</span>
           </div>
           {options && (
             <datalist id={listId}>
@@ -200,7 +200,7 @@ export function FilterBuilder({ query, tabName, all, values, onApply, onSaveAsTa
               <option>desc</option>
             </Select>
           )}
-          <span className="flex-1 font-code text-[9px] text-ui-text-3">{t("builder.sortNote")}</span>
+          <span className="flex-1 font-code text-[10px] text-ui-text-3">{t("builder.sortNote")}</span>
         </div>
         {builder.raw.length > 0 && <div className="font-code text-[10px] text-ui-text-3">{t("builder.kept", { text: builder.raw.join(" ") })}</div>}
       </div>

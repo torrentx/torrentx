@@ -221,7 +221,7 @@ export function FilesSection({ d, query, onQuery, onError, onNotice, focusFile =
           <span className="min-w-0 truncate font-code text-[11px] font-medium text-ui-text" title={dir.path}>
             {dir.name}
           </span>
-          <span className="shrink-0 rounded-[5px] bg-ui-surface-3 px-[5px] font-code text-[9px] text-ui-text-3">{dir.indices.length}</span>
+          <span className="shrink-0 rounded-[5px] bg-ui-surface-3 px-[5px] font-code text-[10px] text-ui-text-3">{dir.indices.length}</span>
         </button>
         <span className="w-[80px] shrink-0 text-right font-code text-[11px] text-ui-text-2">{bytes(dir.size)}</span>
         <span className="w-[130px] shrink-0">
@@ -384,7 +384,7 @@ function MediaView({ d, episodes, shown, query, actionButtons, canStream, play, 
   return (
     <>
       <div className="flex flex-wrap items-center gap-[10px] border-b border-ui-border px-[14px] py-[11px]">
-        <span className="font-code text-[9px] tracking-[1.2px] text-ui-text-3">{t("detail.season")}</span>
+        <span className="font-code text-[10px] tracking-[1.2px] text-ui-text-3">{t("detail.season")}</span>
         {seasons.map((s) => (
           <button
             key={s}
@@ -395,7 +395,7 @@ function MediaView({ d, episodes, shown, query, actionButtons, canStream, play, 
           </button>
         ))}
         <span className="h-[18px] w-px bg-ui-border" />
-        <span className="font-code text-[9px] tracking-[1.2px] text-ui-text-3">{t("detail.episodes")}</span>
+        <span className="font-code text-[10px] tracking-[1.2px] text-ui-text-3">{t("detail.episodes")}</span>
         <span className="flex flex-wrap items-center gap-[4px]">
           {inSeason.map((e) => {
             const hidden = !shown.has(e.file.index);
@@ -415,7 +415,7 @@ function MediaView({ d, episodes, shown, query, actionButtons, canStream, play, 
             );
           })}
         </span>
-        {lensText && visible.length < inSeason.length && <span className="font-code text-[9px] text-ui-text-3">{t("detail.dashed", { lens: lensText })}</span>}
+        {lensText && visible.length < inSeason.length && <span className="font-code text-[10px] text-ui-text-3">{t("detail.dashed", { lens: lensText })}</span>}
         <span className="flex-1" />
         {featured && (
           <button disabled={!!featuredHint} title={featuredHint} onClick={() => play(featured.file)} className="flex items-center gap-[6px] rounded-[8px] bg-ui-accent px-[12px] py-[7px] text-[12px] font-semibold text-ui-bg disabled:opacity-50">
@@ -451,7 +451,7 @@ function MediaView({ d, episodes, shown, query, actionButtons, canStream, play, 
                 </div>
                 <div className="flex flex-wrap items-center gap-[8px]">
                   {e.quality.map((q) => (
-                    <span key={q} className="rounded-[4px] border border-ui-border px-[5px] py-[2px] font-code text-[9px] text-ui-text-3">
+                    <span key={q} className="rounded-[4px] border border-ui-border px-[5px] py-[2px] font-code text-[10px] text-ui-text-3">
                       {q}
                     </span>
                   ))}

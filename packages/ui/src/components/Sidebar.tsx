@@ -257,7 +257,7 @@ interface SidebarProps extends TabActions {
   renameRequest: number;
 }
 
-const sectionLabel = "px-[8px] pb-[4px] pt-[10px] font-code text-[9px] tracking-[1.2px] text-ui-text-3";
+const sectionLabel = "px-[8px] pb-[4px] pt-[10px] font-code text-[10px] tracking-[1.2px] text-ui-text-3";
 const footButton = "flex w-full items-center gap-[7px] rounded-[9px] border px-[9px] py-[8px] text-[12px] font-medium";
 
 export function Sidebar({ tabs, activeId, counts, errors, lensCount, stats, onCreate, onSaveLens, renameRequest, ...actions }: SidebarProps) {
@@ -302,7 +302,7 @@ export function Sidebar({ tabs, activeId, counts, errors, lensCount, stats, onCr
           const open = !closedGroups.includes(group.name);
           return (
             <div key={group.name} className="flex flex-col gap-[2px]">
-              <button onClick={() => toggleGroup(group.name)} aria-expanded={open} className="flex w-full items-center gap-[6px] px-[8px] pb-[4px] pt-[8px] font-code text-[9px] tracking-[1.2px] text-ui-text-3 hover:text-ui-text-2">
+              <button onClick={() => toggleGroup(group.name)} aria-expanded={open} className="flex w-full items-center gap-[6px] px-[8px] pb-[4px] pt-[8px] font-code text-[10px] tracking-[1.2px] text-ui-text-3 hover:text-ui-text-2">
                 {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
                 <span className="flex-1 text-left">{group.name}</span>
               </button>

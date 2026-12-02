@@ -797,7 +797,7 @@ export function App() {
                 {t("update.link")}
               </a>
             </span>
-            <button onClick={updates.dismiss} aria-label={t("common.dismiss")} className="hover:text-ui-text">
+            <button onClick={updates.dismiss} aria-label={t("common.dismiss")} className="-my-[5px] rounded-[6px] p-[5px] hover:bg-ui-accent/10 hover:text-ui-text">
               <X size={14} />
             </button>
           </div>
@@ -827,7 +827,7 @@ export function App() {
             >
               {t("save.undo")}
             </button>
-            <button onClick={() => setRemoved([])} aria-label={t("common.dismiss")} className="hover:text-ui-text">
+            <button onClick={() => setRemoved([])} aria-label={t("common.dismiss")} className="-my-[5px] rounded-[6px] p-[5px] hover:bg-ui-accent/10 hover:text-ui-text">
               <X size={14} />
             </button>
           </div>

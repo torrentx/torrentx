@@ -12,6 +12,7 @@ export function EpisodeThumb({ d, episode }: { d: TorrentDetails; episode: Episo
   const canStream = !gate("stream");
   const box = useRef<HTMLSpanElement>(null);
   const [seen, setSeen] = useState(false);
+  const [broken, setBroken] = useState<string | null>(null);
   const file = episode.file;
   useEffect(() => {
     const observer = new IntersectionObserver((entries) => {
@@ -25,7 +26,11 @@ export function EpisodeThumb({ d, episode }: { d: TorrentDetails; episode: Episo
   }, [seen, d, file, episode, coverLookup, canStream]);
   return (
     <span ref={box} className="flex h-[44px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[7px] bg-ui-surface-3 text-ui-text-3">
-      {seen && file.cover ? <img src={api.fileCoverUrl(d.id, file.index, file.cover)} alt="" className="h-full w-full object-cover" /> : <Film size={18} />}
+      {seen && file.cover && broken !== file.cover ? (
+        <img src={api.fileCoverUrl(d.id, file.index, file.cover)} alt="" onError={() => setBroken(file.cover)} className="h-full w-full object-cover" />
+      ) : (
+        <Film size={18} />
+      )}
     </span>
   );
 }

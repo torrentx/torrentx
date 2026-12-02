@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useDialogFocus } from "../lib/useDialogFocus";
 import { X } from "lucide-react";
 import { useUi } from "../lib/context";
 
@@ -10,7 +11,6 @@ interface ModalProps {
   width?: string;
 }
 
-const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
  * A modal dialog: focus moves in on open (to `[data-autofocus]`, else the first control, unless a child already
@@ -20,15 +20,7 @@ export function Modal({ title, onClose, children, footer, width = "max-w-lg" }: 
   const { t } = useUi();
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    const root = panel.current;
-    if (root && !root.contains(document.activeElement)) {
-      (root.querySelector<HTMLElement>("[data-autofocus]") ?? root.querySelector<HTMLElement>(FOCUSABLE) ?? root).focus();
-    }
-    return () => before?.focus?.();
-  }, []);
+  const trapTab = useDialogFocus(panel);
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "Escape" && onClose) {
@@ -37,20 +29,8 @@ export function Modal({ title, onClose, children, footer, width = "max-w-lg" }: 
       onClose();
       return;
     }
-    if (e.key !== "Tab" || !panel.current) return;
-    const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
-    if (items.length === 0) return;
-    const first = items[0];
-    const last = items[items.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
+    trapTab(e);
   };
-
   return (
     <div className="fixed inset-0 bg-ui-bg/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
       <div

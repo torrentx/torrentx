@@ -145,7 +145,7 @@ function ZeroResults(props: TorrentListProps) {
         <div className="flex items-center gap-[10px] border-b border-ui-border px-[13px] py-[11px]">
           <div className="flex w-[94px] shrink-0 flex-col gap-[2px]">
             <span className={`${label} truncate text-ui-text-2`}>{t("zero.tabLabel", { tab: tabName })}</span>
-            <span className="font-code text-[9px] text-ui-text-3">{t("zero.tabDesc")}</span>
+            <span className="font-code text-[10px] text-ui-text-3">{t("zero.tabDesc")}</span>
           </div>
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-[5px]">
             {tabChips.map((chip, i) => (
@@ -159,7 +159,7 @@ function ZeroResults(props: TorrentListProps) {
           <div className="flex items-center gap-[10px] border-b border-ui-border px-[13px] py-[11px]">
             <div className="flex w-[94px] shrink-0 flex-col gap-[2px]">
               <span className={`${label} text-ui-amber`}>{t("zero.lensLabel")}</span>
-              <span className="font-code text-[9px] text-ui-text-3">{t("zero.lensDesc")}</span>
+              <span className="font-code text-[10px] text-ui-text-3">{t("zero.lensDesc")}</span>
             </div>
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-[5px]">
               {lensChips.map((chip, i) => (
@@ -247,7 +247,7 @@ export function TorrentList(props: TorrentListProps) {
           </button>
         </div>
       )}
-      <div ref={headerRef} className="relative flex shrink-0 items-center gap-[10px] border-b border-ui-border px-[16px] py-[9px] font-code text-[9px] tracking-[1px] text-ui-text-3">
+      <div ref={headerRef} className="relative flex shrink-0 items-center gap-[10px] border-b border-ui-border px-[16px] py-[9px] font-code text-[10px] tracking-[1px] text-ui-text-3">
         <span className="w-[7px] shrink-0" />
         {columns.map((id) => (
           // Headers hold no sort state: a click only edits the `sort:` chip.
@@ -281,7 +281,7 @@ export function TorrentList(props: TorrentListProps) {
         <span className="w-[14px] shrink-0" />
         <button
           data-command="columns.edit"
-          className="absolute right-[4px] rounded-[5px] p-[2px] text-ui-text-3 hover:bg-ui-surface-2 hover:text-ui-text"
+          className="absolute right-[2px] rounded-[5px] p-[6px] text-ui-text-3 hover:bg-ui-surface-2 hover:text-ui-text"
           title={t("columns.title")}
           aria-expanded={columnsOpen}
           onClick={() => onColumnsOpen(!columnsOpen)}

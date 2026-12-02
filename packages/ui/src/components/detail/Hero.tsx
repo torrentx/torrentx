@@ -86,7 +86,7 @@ export function Hero({ d, history, onAction, play, playHint }: HeroProps) {
       {d.cover && (
         // The cover, dimmed with the surface token so text keeps its contrast in both themes.
         <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
-          <img src={api.coverUrl(d.id, d.cover)} alt="" className="h-full w-full object-cover" />
+          <img key={d.cover} src={api.coverUrl(d.id, d.cover)} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} className="h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-r from-ui-surface via-ui-surface/90 to-ui-surface/75" />
         </div>
       )}

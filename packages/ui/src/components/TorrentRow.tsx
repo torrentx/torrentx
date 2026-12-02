@@ -166,7 +166,7 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
       {torrent.cover && (
         // The cover, dimmed with the background the row has in each state so the cells keep their contrast.
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[10px]">
-          <img src={api.coverUrl(torrent.id, torrent.cover)} alt="" loading="lazy" className="h-full w-full object-cover [mask-image:linear-gradient(to_right,black,transparent_55%)]" />
+          <img key={torrent.cover} src={api.coverUrl(torrent.id, torrent.cover)} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = "hidden")} className="h-full w-full object-cover [mask-image:linear-gradient(to_right,black,transparent_55%)]" />
           <div className={`absolute inset-0 ${isSelected ? "bg-ui-surface-2/90" : "bg-ui-bg/90 group-hover:bg-ui-surface/90"}`} />
         </div>
       )}

@@ -94,9 +94,9 @@ export function TopBar({ crumb, trailing, title, onOpenPalette, onPauseAll, onRe
           <span className="flex min-w-0 flex-1 items-center gap-[6px] text-[12px]">
             <span className="shrink-0 text-ui-text-3">{crumb.root ?? crumb.back}</span>
             <span className="shrink-0 font-code text-ui-text-3">/</span>
-            <span className="truncate font-semibold text-ui-text" title={crumb.name}>
+            <h1 className="truncate font-semibold text-ui-text" title={crumb.name}>
               {crumb.name}
-            </span>
+            </h1>
           </span>
           {crumb.caption && <span className="hidden shrink-0 font-code text-[10px] text-ui-text-3 xl:block">{crumb.caption}</span>}
           {search}
