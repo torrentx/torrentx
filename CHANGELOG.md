@@ -1,3 +1,79 @@
+## 0.2.1 (2026-12-01)
+
+### Features
+
+- Spotlight trigger moves from the sidebar to the middle of the top bar
+- torrent page header leads with one action picked from the torrent's state
+- selection mode with a bulk action bar, pause/resume all in the top bar, sidebar hidden by default
+- overlays enter from their anchor and progress glides between polls
+- animated sidebar, page transitions, terminal and palette exit; preload pages
+- drop the terminal button from the status bar
+
+#### Readable secondary text, keyboard focus and a phone layout
+
+Secondary text (captions, column headers, placeholders, counts) now meets the 4.5:1 contrast minimum in both themes.
+File-priority dropdowns, the filter builder and the torrent list show where keyboard focus is, and screen readers
+announce the torrent list as a list of selectable rows.
+
+On screens narrower than 768 px the sidebar becomes a drawer, list rows show name and progress, settings sections
+become a scrolling strip, and the torrent page header wraps, so the web UI works in a phone browser without
+sideways scrolling.
+
+Also: posters behind list rows fade out before the number columns, the last column header is no longer covered
+by the columns button, the settings and torrent pages load on first use, and looping animations stop when the
+system asks for reduced motion.
+
+#### Safer remove, undo, and a clearer empty library
+
+The remove dialog now says how much data "Also delete downloaded data" erases and lists the folders it deletes,
+starts with Cancel focused, and stays open with the torrent's name when removal fails. After removing torrents with
+their data kept, a banner offers Undo, which adds them back to the same folder. Every dialog closes with Esc, keeps
+Tab inside it, and returns focus where it was.
+
+The empty library offers "Add .torrent" and "Paste magnet" buttons, and the list shows "Loading torrents…" until the
+first answer instead of claiming there are none. Hint texts that described the design rather than the product are
+gone from the top bar, the torrent page, Spotlight and the add panel.
+
+#### One clear next action on the torrent page
+
+The torrent page header now highlights one button picked from the torrent's state: Play for a film, Play S01E03 for
+a series (the episode after the last one played in this browser), Resume for a paused download, Show in File
+Manager for a finished download on this machine, and Verify Data after an error. A video that cannot start yet says
+when it will be playable. Verify Data, Show in File Manager and Remove are icon buttons next to it, all the same
+height, with their names on hover.
+
+Stat tiles that cannot change are hidden (ETA and download speed once complete, speeds while paused), and Overview no
+longer repeats them.
+
+#### Overlays open with a short motion, and progress glides
+
+Dialogs, Spotlight, the shortcut sheet and the player fade in; menus grow from the button that opened them; the
+sidebar drawer on narrow screens slides in; notices unroll from the top. All of it takes 160–240 ms, and closing is
+instant. Progress bars move smoothly between updates instead of jumping, and a state badge fades to its new colour.
+With reduced motion on, overlays only fade and progress bars step.
+
+#### Torrent states keep their colours under any accent
+
+Downloading, incoming speed, downloaded pieces, finished files and healthy status now use a fixed green instead of
+the accent colour. With the amber, cyan or violet accent, a downloading torrent no longer looks stalled, seeding or
+checking; the accent stays on buttons, selection and focus. The checking badge gets its own violet tint, and the
+light theme's green is darker so small green text reads at 4.5:1.
+
+### Fixes
+
+- Play no longer waits on a paused torrent or skipped file
+- contrast, keyboard focus, list semantics and a phone layout
+- drop unrelated work-in-progress swept into the top bar commit
+- safer remove dialog with undo, accessible modals, and a useful empty library
+- native macOS window frame for the system shadow, edge and traffic lights
+- torrent states and transfer data keep fixed colours under any accent
+- open new-tab links such as Release notes in the system browser
+
+#### Release notes link opens in the desktop app
+
+The "Release notes" link in the update banner did nothing in the desktop window. Links that open a new tab now go
+to the system browser.
+
 ## 0.2.0 (2026-11-28)
 
 ### Breaking Changes
