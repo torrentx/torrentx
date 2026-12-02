@@ -553,15 +553,17 @@ impl RqbitEngine {
 
     pub async fn pause(&self, id: &str) -> EngineResult<()> {
         let handle = self.handle(id)?;
-        if handle.is_paused() {
+        // An errored torrent has nothing running; librqbit refuses to pause it.
+        if handle.is_paused() || matches!(handle.stats().state, TorrentStatsState::Error) {
             return Ok(());
         }
         self.session.pause(&handle).await.map_err(unavailable)
     }
 
+    /// Starts a paused torrent, or restarts one in error (e.g. the disk was full): librqbit re-checks it.
     pub async fn resume(&self, id: &str) -> EngineResult<()> {
         let handle = self.handle(id)?;
-        if !handle.is_paused() {
+        if !handle.is_paused() && !matches!(handle.stats().state, TorrentStatsState::Error) {
             return Ok(());
         }
         self.session.unpause(&handle).await.map_err(unavailable)

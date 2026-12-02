@@ -2,6 +2,7 @@ import type { DragEvent, KeyboardEvent, MouseEvent } from "react";
 import { ArrowDownUp, Braces, Hash, X, type LucideIcon } from "lucide-react";
 import type { Chip as QueryChip } from "@torrentx/query";
 import { useUi } from "../lib/context";
+import { IS_MAC } from "../lib/keymap";
 
 interface ChipProps {
   chip: QueryChip;
@@ -65,7 +66,7 @@ export function Chip({ chip, status = "active", icon, onRemove, onNegate, onDrag
       onDrop={onDrop}
       onClick={interactive ? handleClick : undefined}
       onKeyDown={interactive ? handleKeyDown : undefined}
-      title={interactive && chip.kind === "filter" ? t("filter.chipHint") : undefined}
+      title={interactive && chip.kind === "filter" ? t("filter.chipHint", { alt: IS_MAC ? "⌥" : "Alt" }) : undefined}
       className={`inline-flex items-center gap-[6px] whitespace-nowrap rounded-[8px] border px-[8px] py-[5px] font-code text-[11px] leading-none focus:outline-none focus-visible:ring-1 focus-visible:ring-ui-accent ${box}`}
     >
       <Lead size={12} className={keyColor} aria-hidden />

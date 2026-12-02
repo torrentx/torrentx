@@ -77,8 +77,11 @@ openspec/                   specs and change proposals
   Moving between the list, a torrent and settings runs as a view transition (`withTransition`; the main column is
   `tx-main`, keyframes in `apps/web/src/index.css`); tabs and sections swap at once. The sidebar stays mounted and its
   column width animates; the terminal rises in (`animate-panel-up`). All of it is skipped under reduced motion.
-- **Detail page** (`components/detail/`): opened with Enter or a plain click (⌘-click / ⇧-click select). The list and
-  its filter bar stay mounted but hidden, so ⌘[ / the breadcrumb return to the same scroll and lens. Sections
+- **Detail pane and page** (`components/detail/`): a plain click or Enter shows the cursor row in the pane under the list
+  (`DetailPane`, `DetailPage` with a `toolbar`; section in memory, height in localStorage `tx.paneHeight`, Esc closes);
+  Enter on the torrent already in the pane, a double click or the pane's expand button opens the page (⌘-click / ⇧-click
+  select). On the page the list and its filter bar stay mounted but hidden, so back / the breadcrumb return to the same
+  scroll and lens. The row menu (`RowMenu`: right click or ⋯) lists the page's actions as registry commands. Sections
   Overview, Files, Peers, Trackers, Web seeds, Pieces each have a mini filter bar in the same query language
   with their own scope (`FILE_SCOPE`, `PEER_SCOPE`, `TRACKER_SCOPE`, `WEBSEED_SCOPE` in `packages/query`; rows
   built in `lib/detail.ts`); a section lens is in memory and cleared when the section changes. Files defaults to a folder tree (`fileTree` in `lib/detail.ts`, icons by `fileKind`) and offers a
@@ -178,6 +181,10 @@ TORRENTX_TEST_TRANSMISSION=http://127.0.0.1:9091/transmission/rpc \
   ⇥ applies the lens in the active tab. One cursor runs across sections and starts on the first match. The two match
   actions are palette-local keys, not entries in `lib/commands.ts`.
 - Every GUI command is registered in `lib/commands.ts` (tag its button with `data-command`); keys come from there.
+  A `mac:` / `pc:` key prefix limits a binding to one platform (`platformKeys`); hint strings take key labels from
+  `keyLabel()`, never a literal ⌘ / ⌥.
+- Save-path fields get `BrowseButton` (`FolderPicker.tsx`): the native dialog in Tauri (`dialog:allow-open`), else
+  `GET /fs/dirs?path=` (subfolder names of a server folder, hidden ones left out, behind auth).
 - Errors: API calls are awaited in `try/catch` and routed to one `handleError` in `packages/ui/src/components/App.tsx`.
 - Tests: Rust `cargo test --workspace` (API tests via tower `oneshot`); JS only for pure logic via
   `node --experimental-strip-types --test` (no framework).

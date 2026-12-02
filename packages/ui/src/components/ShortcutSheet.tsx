@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Keyboard, X } from "lucide-react";
 import { useUi } from "../lib/context";
 import { COMMANDS, type Group } from "../lib/commands";
-import { IS_MAC, keyCaps, usableKeys } from "../lib/keymap";
+import { IS_MAC, keyCaps, platformKeys, usableKeys } from "../lib/keymap";
 import { KeyCaps } from "./KeyCaps";
 
 const GROUPS: Group[] = ["palette", "tabs", "lens", "list", "navigation"];
@@ -43,7 +43,7 @@ export function ShortcutSheet({ desktop, onClose }: { desktop: boolean; onClose:
           {GROUPS.map((group) => (
             <section key={group} className="flex flex-col gap-[2px]">
               <h3 className="pb-[6px] font-code text-[9px] tracking-[1.2px] text-ui-text-3">{t(`sheet.group.${group}`)}</h3>
-              {COMMANDS.filter((def) => def.group === group && def.keys.length > 0).map((def) => {
+              {COMMANDS.filter((def) => def.group === group && platformKeys(def.keys, IS_MAC).length > 0).map((def) => {
                 const keys = usableKeys(def.keys, desktop);
                 return (
                   <div key={def.id} className="flex items-center gap-[10px] rounded-[8px] px-[8px] py-[5px] hover:bg-ui-surface-2">
@@ -52,7 +52,7 @@ export function ShortcutSheet({ desktop, onClose }: { desktop: boolean; onClose:
                     {keys.length > 0 ? (
                       <KeyCaps binding={keys[0]} />
                     ) : (
-                      <span className="shrink-0 font-code text-[10px] text-ui-text-3" title={keyCaps(def.keys[0], IS_MAC).join(" ")}>
+                      <span className="shrink-0 font-code text-[10px] text-ui-text-3" title={keyCaps(platformKeys(def.keys, IS_MAC)[0], IS_MAC).join(" ")}>
                         {t("sheet.desktopOnly")}
                       </span>
                     )}

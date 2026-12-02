@@ -14,6 +14,7 @@ export interface CommandDef {
   /**
    * Bindings in canonical form (`Mod+Shift+P`, `Ctrl+\``, `F2`, `Mod+1…9`), most preferred first.
    * `Mod` is ⌘ on macOS and Ctrl elsewhere. Later entries are fallbacks where a browser reserves the first.
+   * A `mac:` or `pc:` prefix limits an entry to that platform (Windows/Linux conventions differ: Delete, Alt+←).
    */
   keys: string[];
   /** Handled by the focused surface (the list's row cursor, Space, ⏎; the chip row); never global. */
@@ -71,10 +72,12 @@ export const COMMANDS: CommandDef[] = [
   def("tab.resumeAll", "list", "tab", "Play", ["Mod+Shift+R"]),
   def("all.pause", "list", "global", "CirclePause", ["Mod+Alt+P"]),
   def("all.resume", "list", "global", "CirclePlay", ["Mod+Alt+R"]),
-  def("sel.remove", "list", "selection", "Trash2", ["Mod+Backspace"], { textEditing: true }),
-  def("sel.erase", "list", "selection", "Trash", ["Mod+Alt+Backspace"], { textEditing: true }),
+  def("sel.remove", "list", "selection", "Trash2", ["mac:Mod+Backspace", "pc:Delete"], { textEditing: true }),
+  def("sel.erase", "list", "selection", "Trash", ["mac:Mod+Alt+Backspace", "pc:Shift+Delete"], { textEditing: true }),
   def("sel.tags", "list", "selection", "Tag", ["Mod+L", "Alt+L"]),
   def("sel.verify", "list", "selection", "CheckCircle"),
+  def("sel.reannounce", "list", "selection", "RefreshCw"),
+  def("sel.copyHash", "list", "selection", "Hash"),
   def("sel.reveal", "list", "selection", "FolderOpen"),
   def("sel.relocate", "list", "selection", "FolderInput"),
   def("sel.rename", "list", "selection", "Edit3"),
@@ -82,8 +85,8 @@ export const COMMANDS: CommandDef[] = [
   def("sel.magnet", "list", "selection", "Link2"),
   def("sel.removeCover", "list", "selection", "ImageOff"),
 
-  def("nav.back", "navigation", "global", "ChevronLeft", ["Mod+["]),
-  def("nav.forward", "navigation", "global", "ChevronRight", ["Mod+]"]),
+  def("nav.back", "navigation", "global", "ChevronLeft", ["mac:Mod+[", "pc:Alt+ArrowLeft"]),
+  def("nav.forward", "navigation", "global", "ChevronRight", ["mac:Mod+]", "pc:Alt+ArrowRight"]),
   def("settings.open", "navigation", "global", "Settings", ["Mod+,"]),
   def("terminal.toggle", "navigation", "global", "SquareTerminal", ["Ctrl+`"]),
   def("density.toggle", "navigation", "global", "Rows3"),
@@ -108,7 +111,9 @@ export type TorrentAction =
   | "magnet"
   | "verify"
   | "tags"
-  | "removeCover";
+  | "removeCover"
+  | "reannounce"
+  | "copyHash";
 
 /** Every row action is a registered selection command. */
 export const COMMAND_FOR_ACTION: Record<TorrentAction, string> = {
@@ -124,6 +129,8 @@ export const COMMAND_FOR_ACTION: Record<TorrentAction, string> = {
   verify: "sel.verify",
   tags: "sel.tags",
   removeCover: "sel.removeCover",
+  reannounce: "sel.reannounce",
+  copyHash: "sel.copyHash",
 };
 
 /** What App supplies per command: how to run it, and why it cannot run right now. */

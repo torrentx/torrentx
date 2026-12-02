@@ -8,6 +8,8 @@ import { removeChip } from "../lib/lens";
 import { fileRow, selectShown, sourceName, type AddSource } from "../lib/addFlow";
 import type { PreviewState } from "../lib/preview";
 import { Chip } from "./Chip";
+import { keyLabel } from "../lib/keymap";
+import { BrowseButton } from "./FolderPicker";
 
 interface AddFlowProps {
   source: AddSource;
@@ -113,6 +115,8 @@ export function AddFlow({ source, state, canPreview, library, settings, diskFree
   // ⌘⏎ add & start · ⇧⏎ add paused · esc back to the plain palette.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // The folder picker over the flow owns its keys.
+      if (e.target instanceof Element && e.target.closest("[data-folder-picker]")) return;
       if (e.key === "Escape") onCancel();
       else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void add(false);
       else if (e.key === "Enter" && e.shiftKey) void add(true);
@@ -304,6 +308,7 @@ export function AddFlow({ source, state, canPreview, library, settings, diskFree
             <input className="min-w-0 flex-1 bg-transparent focus:outline-none" value={savePath} onChange={(e) => setSavePath(e.target.value)} placeholder={t("add.daemonDefault")} aria-label={t("add.saveLocation")} />
             {diskFree !== null && savePath === defaultPath && <span className="shrink-0 text-[10px] text-ui-text-3">{t("status.free", { size: bytes(diskFree) })}</span>}
           </label>
+          <BrowseButton className={pill} value={savePath || defaultPath} onPick={setSavePath} />
           <button type="button" className={pill} disabled={savePath === defaultPath} onClick={() => setSavePath(defaultPath)}>
             {t("addflow.default")}
           </button>
@@ -328,7 +333,7 @@ export function AddFlow({ source, state, canPreview, library, settings, diskFree
         </div>
       </div>
       <div className="flex items-center gap-[12px] border-t border-ui-border bg-ui-chrome-2 px-[18px] py-[12px]">
-        <span className="hidden font-code text-[10px] text-ui-text-3 md:block">{t("addflow.keys")}</span>
+        <span className="hidden font-code text-[10px] text-ui-text-3 md:block">{t("addflow.keys", { start: keyLabel("Mod+Enter"), paused: keyLabel("Shift+Enter") })}</span>
         {error && (
           <span className="flex min-w-0 items-center gap-[6px] truncate text-[11px] text-ui-red" title={error}>
             <X size={12} /> {error}

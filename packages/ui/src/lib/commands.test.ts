@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { COMMAND_FOR_ACTION, COMMAND_IDS, COMMANDS } from "./commands.ts";
-import { commandFor, eventBinding, keyCaps, matchBinding, usableKeys } from "./keymap.ts";
+import { commandFor, eventBinding, keyCaps, matchBinding, platformKeys, usableKeys } from "./keymap.ts";
 import { detectMode, rank } from "./palette.ts";
 
 const components = join(dirname(fileURLToPath(import.meta.url)), "../components");
@@ -24,13 +24,23 @@ test("no two commands share a binding", () => {
   for (const mac of [true, false]) {
     const seen = new Map<string, string>();
     for (const def of COMMANDS) {
-      for (const key of def.keys) {
+      for (const key of platformKeys(def.keys, mac)) {
         const caps = keyCaps(key, mac).join("+");
         assert.ok(!seen.has(caps), `${caps}: ${seen.get(caps)} and ${def.id}`);
         seen.set(caps, def.id);
       }
     }
   }
+});
+
+test("platform-only bindings apply on their platform", () => {
+  const back = COMMANDS.find((c) => c.id === "nav.back")!.keys;
+  assert.deepEqual(platformKeys(back, true), ["Mod+["]);
+  assert.deepEqual(platformKeys(back, false), ["Alt+ArrowLeft"]);
+  const opts = { mac: false, desktop: true };
+  const del = { key: "Delete", code: "Delete", metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, target: null };
+  assert.equal(commandFor(del, COMMANDS, opts)?.def.id, "sel.remove");
+  assert.equal(commandFor(del, COMMANDS, { mac: true, desktop: true }), null);
 });
 
 test("key caps follow the platform", () => {

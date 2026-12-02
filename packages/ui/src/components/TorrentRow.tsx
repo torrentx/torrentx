@@ -1,29 +1,12 @@
-import { cloneElement, useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactElement, type ReactNode } from "react";
-import {
-  ArrowDown,
-  ArrowUp,
-  CheckCircle,
-  Edit3,
-  FolderInput,
-  Folder,
-  FolderOpen,
-  Link2,
-  MoreVertical,
-  Pause,
-  Play,
-  Plus,
-  Save,
-  Tag,
-  Trash,
-  Trash2,
-} from "lucide-react";
+import { cloneElement, useRef, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactElement } from "react";
+import { ArrowDown, ArrowUp, Folder, MoreVertical, Pause, Play, Plus, Trash2 } from "lucide-react";
 import { api, type Torrent } from "@torrentx/api-client";
 import { useRowCover } from "./detail/useCover";
 import { useUi } from "../lib/context";
 import { graphPaths, isActive, type Sample } from "../lib/activity";
 import { COLUMNS, type Column, type ColumnWidths } from "../lib/columns";
-import { age, bytes, percent, rate, rowState, STATE_STYLE } from "../lib/format";
-import { COMMAND_FOR_ACTION, type TorrentAction } from "../lib/commands";
+import { age, bytes, percent, rate, isStopped, rowState, STATE_STYLE } from "../lib/format";
+import type { TorrentAction } from "../lib/commands";
 
 interface TorrentProps {
   torrent: Torrent;
@@ -33,6 +16,8 @@ interface TorrentProps {
   onClick: (e: ReactMouseEvent) => void;
   onDoubleClick: () => void;
   onAction: (action: TorrentAction) => void;
+  /** Right click, or the ⋯ button: the row menu at this point. */
+  onMenu: (x: number, y: number) => void;
   /** Dense rows: one line, no secondary line. */
   compact: boolean;
   /** Recent activity; drawn behind the row while downloading or seeding. */
@@ -43,47 +28,16 @@ interface TorrentProps {
   widths: ColumnWidths;
 }
 
-const itemClass = "w-full px-[10px] py-[6px] text-left text-[12px] flex items-center gap-[8px] disabled:opacity-40 disabled:cursor-not-allowed";
-
-function MenuItem({ icon, label, action, onAction, hint, danger }: { icon: ReactNode; label: string; action: TorrentAction; onAction: (a: TorrentAction) => void; hint?: string; danger?: boolean }) {
-  return (
-    <div title={hint}>
-      <button data-command={COMMAND_FOR_ACTION[action]} onClick={() => onAction(action)} disabled={!!hint} className={`${itemClass} ${danger ? "text-ui-red hover:bg-ui-red-soft" : "text-ui-text-2 hover:bg-ui-surface-2 hover:text-ui-text"}`}>
-        {icon}
-        {label}
-      </button>
-    </div>
-  );
-}
-
-const Divider = () => <div className="my-[4px] border-t border-ui-border" />;
 const MAX_TAGS = 2;
 const tagClass = "rounded-[5px] border border-ui-border bg-ui-surface-2 px-[6px] py-[2px] font-code text-[10px] text-ui-text-2";
 const idle = <span className="text-ui-text-3">—</span>;
 
-export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleClick, onAction, compact, samples, order, widths }: TorrentProps) {
-  const { t, gate } = useUi();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleClick, onAction, onMenu, compact, samples, order, widths }: TorrentProps) {
+  const { t } = useUi();
   const rowRef = useRef<HTMLDivElement>(null);
   useRowCover(torrent, rowRef);
 
-  const close = () => setMenuOpen(false);
-  const act = (action: TorrentAction) => {
-    close();
-    onAction(action);
-  };
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) close();
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [menuOpen]);
-
-  const isPaused = torrent.status === "paused";
+  const isPaused = isStopped(torrent);
   const state = rowState(torrent);
   const style = STATE_STYLE[state];
   const graph = isActive(torrent) && samples && samples.length >= 2 ? graphPaths(samples) : null;
@@ -201,9 +155,13 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
       data-row={torrent.id}
       role="option"
       aria-selected={isSelected}
-      className={`group relative isolate ${menuOpen ? "z-20" : ""} flex w-full cursor-pointer select-none items-center gap-[10px] rounded-[10px] border px-[10px] ${compact ? "py-[5px]" : "py-[9px]"} ${isSelected ? "bg-ui-surface-2" : "hover:bg-ui-surface"} ${isCursor ? "border-ui-border-strong" : isSelected ? "border-ui-border" : "border-transparent"}`}
+      className={`group relative isolate flex w-full cursor-pointer select-none items-center gap-[10px] rounded-[10px] border px-[10px] ${compact ? "py-[5px]" : "py-[9px]"} ${isSelected ? "bg-ui-surface-2" : "hover:bg-ui-surface"} ${isCursor ? "border-ui-border-strong" : isSelected ? "border-ui-border" : "border-transparent"}`}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onMenu(e.clientX, e.clientY);
+      }}
     >
       {torrent.cover && (
         // The cover, dimmed with the background the row has in each state so the cells keep their contrast.
@@ -223,7 +181,7 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
       <span aria-hidden className="w-[14px] shrink-0" />
       {/* Quick actions float over the row's right end; data columns never move. */}
       <div
-        className={`${menuOpen ? "flex" : "hidden group-hover:flex"} absolute right-[10px] items-center gap-[2px] rounded-[8px] border border-ui-border bg-ui-surface px-[4px] py-[3px] shadow-lg`}
+        className={`hidden group-hover:flex absolute right-[10px] items-center gap-[2px] rounded-[8px] border border-ui-border bg-ui-surface px-[4px] py-[3px] shadow-lg`}
         onClick={(e) => e.stopPropagation()}
       >
         <button data-command={isPaused ? "sel.resume" : "sel.pause"} className="rounded-[6px] p-[5px] text-ui-text-2 hover:bg-ui-surface-2 hover:text-ui-text" title={isPaused ? t("action.resume") : t("action.pause")} onClick={() => onAction(isPaused ? "resume" : "pause")}>
@@ -232,33 +190,17 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
         <button data-command="sel.remove" className="rounded-[6px] p-[5px] text-ui-text-2 hover:bg-ui-surface-2 hover:text-ui-text" title={t("action.remove")} onClick={() => onAction("remove")}>
           <Trash2 size={14} />
         </button>
-        <div className="relative" ref={menuRef}>
-          <button className="rounded-[6px] p-[5px] text-ui-text-2 hover:bg-ui-surface-2 hover:text-ui-text" onClick={() => setMenuOpen(!menuOpen)}>
-            <MoreVertical size={14} />
-          </button>
-          {menuOpen && (
-            <div className="absolute right-0 top-full z-50 mt-[4px] w-[240px] origin-top-right animate-pop-in overflow-hidden rounded-[10px] border border-ui-border-strong bg-ui-surface py-[4px] shadow-xl">
-              {isPaused ? (
-                <MenuItem icon={<Play size={14} />} label={t("action.resume")} action="resume" onAction={act} />
-              ) : (
-                <MenuItem icon={<Pause size={14} />} label={t("action.pause")} action="pause" onAction={act} />
-              )}
-              <Divider />
-              <MenuItem icon={<Trash2 size={14} />} label={t("action.remove")} action="remove" onAction={act} />
-              <MenuItem icon={<Trash size={14} />} label={t("action.erase")} action="erase" onAction={act} danger />
-              <Divider />
-              <MenuItem icon={<FolderOpen size={14} />} label={t("action.reveal")} action="reveal" onAction={act} />
-              <MenuItem icon={<Tag size={14} />} label={t("action.tags")} action="tags" onAction={act} />
-              <MenuItem icon={<FolderInput size={14} />} label={t("action.relocate")} action="relocate" onAction={act} hint={gate("relocate")} />
-              <MenuItem icon={<Edit3 size={14} />} label={t("action.rename")} action="rename" onAction={act} hint={gate("rename")} />
-              <Divider />
-              <MenuItem icon={<Save size={14} />} label={t("action.torrentFile")} action="torrentFile" onAction={act} hint={gate("torrentFile")} />
-              <MenuItem icon={<Link2 size={14} />} label={t("action.magnet")} action="magnet" onAction={act} />
-              <Divider />
-              <MenuItem icon={<CheckCircle size={14} />} label={t("action.verify")} action="verify" onAction={act} hint={gate("verify")} />
-            </div>
-          )}
-        </div>
+        <button
+          className="rounded-[6px] p-[5px] text-ui-text-2 hover:bg-ui-surface-2 hover:text-ui-text"
+          aria-label={t("detail.more")}
+          aria-haspopup="menu"
+          onClick={(e) => {
+            const box = e.currentTarget.getBoundingClientRect();
+            onMenu(box.right, box.bottom + 4);
+          }}
+        >
+          <MoreVertical size={14} />
+        </button>
       </div>
     </div>
   );

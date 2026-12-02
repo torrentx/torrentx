@@ -22,6 +22,12 @@ function call(fn: (w: Window) => Promise<void>) {
     .catch((e) => console.warn("window control failed", e));
 }
 
+/** Desktop only: the native folder dialog (the server runs on this machine). `null` when cancelled. */
+export async function pickFolderNative(defaultPath: string): Promise<string | null> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<string | null>("plugin:dialog|open", { options: { directory: true, ...(defaultPath.trim() && { defaultPath: defaultPath.trim() }) } });
+}
+
 export const closeWindow = () => call((w) => w.hide());
 export const minimizeWindow = () => call((w) => w.minimize());
 export const toggleMaximizeWindow = () => call((w) => w.toggleMaximize());

@@ -8,6 +8,7 @@ import { LANGUAGES } from "../../lib/i18n";
 import type { Release } from "../../lib/updates";
 import { Button, Chip, Group, NumberInput, Row, Select, TextInput, Toggle } from "./rows";
 import type { RowStatus, SettingsStore } from "./useSettingsStore";
+import { BrowseButton } from "../FolderPicker";
 
 export interface SectionProps {
   store: SettingsStore;
@@ -101,7 +102,10 @@ export function EngineSection({ store, row, engineError }: SectionProps & { engi
           />
         </Row>
         <Row {...row("downloadDir", "engine.rqbit.downloadDir")} muted={kind !== "rqbit"}>
-          <TextInput label={t("set.downloadDir")} width="w-[260px]" value={v("engine.rqbit.downloadDir")} onCommit={(s) => store.change("engine.rqbit.downloadDir", s.trim())} />
+          <span className="flex items-center gap-[6px]">
+            <TextInput label={t("set.downloadDir")} width="w-[260px]" value={v("engine.rqbit.downloadDir")} onCommit={(s) => store.change("engine.rqbit.downloadDir", s.trim())} />
+            <BrowseButton className="rounded-[8px] border border-ui-border px-[9px] py-[6px] text-[11px] text-ui-text-2 hover:text-ui-text" value={v("engine.rqbit.downloadDir")} onPick={(p) => store.change("engine.rqbit.downloadDir", p)} />
+          </span>
         </Row>
       </Group>
       <Group title={t("set.group.transmission")} caption={t("set.group.transmissionCaption")}>
@@ -227,7 +231,10 @@ export function FoldersSection({ store, row }: SectionProps) {
   return (
     <Group title={t("set.group.folders")} caption={t("set.group.foldersCaption")}>
       <Row {...row("defaultSavePath", "downloads.defaultSavePath")}>
-        <TextInput label={t("set.defaultSavePath")} width="w-[260px]" placeholder={store.saved?.engine.rqbit.downloadDir} value={v("downloads.defaultSavePath")} onCommit={(s) => store.change("downloads.defaultSavePath", s.trim())} />
+        <span className="flex items-center gap-[6px]">
+          <TextInput label={t("set.defaultSavePath")} width="w-[260px]" placeholder={store.saved?.engine.rqbit.downloadDir} value={v("downloads.defaultSavePath")} onCommit={(s) => store.change("downloads.defaultSavePath", s.trim())} />
+          <BrowseButton className="rounded-[8px] border border-ui-border px-[9px] py-[6px] text-[11px] text-ui-text-2 hover:text-ui-text" value={v("downloads.defaultSavePath") || (store.saved?.engine.rqbit.downloadDir ?? "")} onPick={(p) => store.change("downloads.defaultSavePath", p)} />
+        </span>
       </Row>
       <Row {...row("createSubfolder", "downloads.createSubfolder")}>
         <Toggle label={t("set.createSubfolder")} on={v("downloads.createSubfolder")} onChange={(on) => store.change("downloads.createSubfolder", on)} />
@@ -236,7 +243,10 @@ export function FoldersSection({ store, row }: SectionProps) {
         <Toggle label={t("set.moveCompleted")} on={moving} onChange={(on) => store.change("downloads.moveCompletedEnabled", on)} />
       </Row>
       <Row {...row("moveCompletedPath", "downloads.moveCompletedPath")} unsupported={gate("moveCompleted")} muted={!moving}>
-        <TextInput label={t("set.moveCompletedPath")} width="w-[260px]" disabled={!moving} value={v("downloads.moveCompletedPath")} onCommit={(s) => store.change("downloads.moveCompletedPath", s.trim())} />
+        <span className="flex items-center gap-[6px]">
+          <TextInput label={t("set.moveCompletedPath")} width="w-[260px]" disabled={!moving} value={v("downloads.moveCompletedPath")} onCommit={(s) => store.change("downloads.moveCompletedPath", s.trim())} />
+          <BrowseButton className="rounded-[8px] border border-ui-border px-[9px] py-[6px] text-[11px] text-ui-text-2 hover:text-ui-text" disabled={!moving} value={v("downloads.moveCompletedPath")} onPick={(p) => store.change("downloads.moveCompletedPath", p)} />
+        </span>
       </Row>
     </Group>
   );

@@ -549,6 +549,24 @@ async fn stats_without_engine() {
 }
 
 #[tokio::test]
+async fn fs_dirs_lists_visible_subfolders() {
+    let (s, _) = state("fsdirs");
+    let root = tmpdir("fsdirs-tree");
+    for d in ["b", "A", ".hidden"] {
+        std::fs::create_dir(root.join(d)).unwrap();
+    }
+    std::fs::write(root.join("file.txt"), b"x").unwrap();
+    let q = |p: &std::path::Path| format!("/api/v1/fs/dirs?path={}", p.to_string_lossy().replace('\\', "%5C").replace(' ', "%20"));
+    let (status, _, body) = get(&s, &q(&root)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["dirs"], json!(["A", "b"]));
+    assert_eq!(body["parent"], json!(root.parent().unwrap().to_string_lossy()));
+    assert!(!body["roots"].as_array().unwrap().is_empty());
+    assert_eq!(get(&s, "/api/v1/fs/dirs?path=relative").await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(get(&s, &q(&root.join("missing"))).await.0, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
 async fn reveal_is_loopback_only() {
     let (s, _) = state("reveal");
     let uri = format!("/api/v1/torrents/{ZERO_ID}/reveal");

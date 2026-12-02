@@ -7,10 +7,22 @@ export const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test
 /** Shortcuts a browser tab cannot receive (the browser acts first); the desktop window gets them all. */
 const BROWSER_RESERVED = new Set(["Mod+T", "Mod+Shift+T", "Mod+W", "Mod+N", "Mod+1…9", "Ctrl+Tab", "Ctrl+Shift+Tab", "Mod+L"]);
 
-/** The bindings that work where the UI runs; empty when only the desktop app can deliver one. */
-export function usableKeys(keys: string[], desktop: boolean): string[] {
-  return desktop ? keys : keys.filter((k) => !BROWSER_RESERVED.has(k));
+/** The bindings of this platform: `mac:` / `pc:` entries apply on that one only, the rest on both. */
+export function platformKeys(keys: string[], mac: boolean): string[] {
+  return keys.flatMap((k) => {
+    const m = /^(mac|pc):(.+)$/.exec(k);
+    return !m ? [k] : (m[1] === "mac") === mac ? [m[2]] : [];
+  });
 }
+
+/** The bindings that work where the UI runs; empty when only the desktop app can deliver one. */
+export function usableKeys(keys: string[], desktop: boolean, mac = IS_MAC): string[] {
+  const own = platformKeys(keys, mac);
+  return desktop ? own : own.filter((k) => !BROWSER_RESERVED.has(k));
+}
+
+/** A binding as one label: `⌘T` on macOS, `Ctrl+T` elsewhere. */
+export const keyLabel = (binding: string, mac = IS_MAC) => keyCaps(binding, mac).join(mac ? "" : "+");
 
 const MODS = ["Mod", "Ctrl", "Alt", "Shift"] as const;
 
@@ -90,7 +102,7 @@ export function commandFor(
   const event = eventBinding(e, opts.mac);
   const typing = isTextField(e.target);
   for (const def of defs) {
-    for (const binding of usableKeys(def.keys, opts.desktop)) {
+    for (const binding of usableKeys(def.keys, opts.desktop, opts.mac)) {
       const hit = matchBinding(binding, event, opts.mac);
       if (hit === null) continue;
       // A shortcut never fires while typing unless it uses a modifier and does not edit text.

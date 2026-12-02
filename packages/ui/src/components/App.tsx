@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from "react";
-import { Edit3, FolderInput, X } from "lucide-react";
+import { Edit3, FolderInput, Maximize2, X } from "lucide-react";
 import { api, ApiError, type Health, type Tab, type TabPatch, type Torrent } from "@torrentx/api-client";
-import { compare, evaluate, parse, sortKeys } from "@torrentx/query";
+import { compare, evaluate, parse, sortKeys, type SortKey } from "@torrentx/query";
 import { DEFAULT_PREFS, makeUi, UiContext } from "../lib/context";
 import { useCapabilities, useSettings, useStats, useTabs, useTorrents } from "../lib/hooks";
 import { canonical, clickSort, combine, combinedQuery, fuzzyNode, hasLens, NO_LENS, predicateCount, scopeOf, sections, type Lens } from "../lib/lens";
@@ -14,6 +14,10 @@ import type { SettingsSection } from "../lib/settings";
 import { useApplyPrefs } from "../lib/theme";
 import { useUpdateCheck } from "../lib/updates";
 import { usePoll } from "../lib/usePoll";
+import { isStopped } from "../lib/format";
+import type { Section } from "../lib/detail";
+import { DetailPane } from "./DetailPane";
+import { RowMenu } from "./RowMenu";
 import { initDesktopChrome, isTauri } from "../lib/window";
 import type { AddSource } from "../lib/addFlow";
 import { FilterBar, type SaveDraft } from "./FilterBar";
@@ -31,6 +35,8 @@ import { TagPicker } from "./TagPicker";
 import { Login } from "./Login";
 import { Palette } from "./Palette";
 import { ShortcutSheet } from "./ShortcutSheet";
+
+const NEWEST_FIRST: SortKey = { field: "added", desc: true };
 
 // Loaded on first use: the list view ships without the detail page, player and settings code.
 /** Matches `.animate-sink-out` in apps/web/src/index.css. */
@@ -150,6 +156,11 @@ export function App() {
   // Selection mode: the bar over the list is open and clicks pick rows instead of opening them.
   const [selectMode, setSelectMode] = useState(false);
   const [cursor, setCursor] = useState<string | null>(null);
+  /** The pane under the list (its section), or null when closed. It shows the cursor row, so ↑/↓ move it. */
+  const [pane, setPane] = useState<Section | null>(null);
+  /** The row menu: where, and the torrents it acts on. */
+  const [rowMenu, setRowMenu] = useState<{ x: number; y: number; ids: string[] } | null>(null);
+  const closeRowMenu = useCallback(() => setRowMenu(null), []);
   // The one panel: Spotlight / palette (`input` ">" = commands), optionally opened in its add flow.
   const [palette, setPalette] = useState<{ input: string; add?: AddSource } | null>(null);
   // Closing plays the palette's exit, then unmounts it; opening again meanwhile cancels the close.
@@ -238,7 +249,8 @@ export function App() {
   const fuzzy = useMemo(() => fuzzyNode(lens.fuzzy), [lens.fuzzy]);
   const lensAst = useMemo(() => parse(lens.query).ast, [lens.query]);
   const order = useMemo(
-    () => [...(lensAst ? sortKeys(lensAst) : []), ...(tabAst ? sortKeys(tabAst) : [])],
+    // Without a `sort:` the newest torrent comes first; an explicit sort keeps it as the tie-break.
+    () => [...(lensAst ? sortKeys(lensAst) : []), ...(tabAst ? sortKeys(tabAst) : []), NEWEST_FIRST],
     [lensAst, tabAst],
   );
   // The one evaluation the list, the status bar and the sidebar counts agree on.
@@ -445,7 +457,7 @@ export function App() {
     const one = none ?? (targets.length > 1 ? t("cmd.needOne") : null);
     const single = targets[0];
     const gated = (feature: string) => one ?? ui.gate(feature) ?? null;
-    const allPaused = targets.length > 0 && targets.every((row) => row.status === "paused");
+    const allPaused = targets.length > 0 && targets.every(isStopped);
     return {
       // Space toggles: resumes when everything selected is paused.
       "sel.pause": { run: () => (allPaused ? resumeRows(targets) : pauseRows(targets)), disabled: none },
@@ -466,11 +478,20 @@ export function App() {
           }),
         disabled: one,
       },
+      "sel.reannounce": { run: () => run(() => Promise.all(targets.map((row) => api.reannounce(row.id)))), disabled: none ?? ui.gate("reannounce") ?? null },
+      "sel.copyHash": {
+        run: () =>
+          run(async () => {
+            await navigator.clipboard.writeText(targets.map((row) => row.id).join("\n"));
+            setNotice(t("notice.hashCopied", { n: targets.length }));
+          }),
+        disabled: none,
+      },
       "sel.removeCover": { run: () => run(() => api.removeCover(single.id)), disabled: one ?? (single.cover ? null : t("cmd.needCover")) },
     };
   };
-  const notPaused = (rows: Torrent[]) => rows.filter((row) => row.status !== "paused");
-  const paused = (rows: Torrent[]) => rows.filter((row) => row.status === "paused");
+  const notPaused = (rows: Torrent[]) => rows.filter((row) => !isStopped(row));
+  const paused = (rows: Torrent[]) => rows.filter(isStopped);
   const handler = (run: Handler["run"], disabled?: string | null): Handler => ({ run, disabled });
   const handlers: Handlers = {
     "palette.open": handler(() => setPalette({ input: "" })),
@@ -510,7 +531,11 @@ export function App() {
     "list.extendDown": handler(() => moveCursor(1, true)),
     "list.extendUp": handler(() => moveCursor(-1, true)),
     "list.selectAll": handler(() => setSelection(visible.map((row) => row.id))),
-    "list.open": handler(() => openDetails(cursor ?? selection[0] ?? null), cursor || selection.length ? null : t("cmd.needSelection")),
+    "list.open": handler(() => {
+      const id = cursor ?? selection[0] ?? null;
+      if (pane && id === paneId) expandPane();
+      else if (id) setPane("files");
+    }, cursor || selection.length ? null : t("cmd.needSelection")),
     ...selectionHandlers(selected),
     "tab.pauseAll": handler(() => pauseRows(notPaused(visible))),
     "tab.resumeAll": handler(() => resumeRows(paused(visible))),
@@ -542,19 +567,20 @@ export function App() {
       setCursor(id);
       return;
     }
-    // A plain click opens the page.
+    // A plain click shows the torrent in the pane under the list; a double click opens its page.
     setSelection([id]);
     setCursor(id);
-    openDetails(id);
+    setPane((current) => current ?? "files");
   };
   const exitSelectMode = () => {
     setSelectMode(false);
     setSelection([]);
   };
   // A Shift tap (pressed and released alone) on the list opens selection mode; Esc closes it.
-  const selectKeys = useRef({ shiftAlone: false, enabled: false, open: false });
+  const selectKeys = useRef<{ shiftAlone: boolean; enabled: boolean; open: boolean; closePane: (() => void) | null }>({ shiftAlone: false, enabled: false, open: false, closePane: null });
   selectKeys.current.enabled = !pageView && !dialogOpen && !needsLogin;
   selectKeys.current.open = selectMode;
+  selectKeys.current.closePane = pane ? () => setPane(null) : null;
   useEffect(() => {
     const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && (e.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName));
     const down = (e: KeyboardEvent) => {
@@ -563,7 +589,7 @@ export function App() {
       if (e.key === "Escape" && k.open && k.enabled && !typing(e)) {
         setSelectMode(false);
         setSelection([]);
-      }
+      } else if (e.key === "Escape" && k.closePane && k.enabled && !typing(e) && !e.defaultPrevented) k.closePane();
     };
     const up = (e: KeyboardEvent) => {
       const k = selectKeys.current;
@@ -603,6 +629,13 @@ export function App() {
   };
   const settingsBack = settingsFrom.current?.kind === "torrent" ? (list.find((x) => x.id === (settingsFrom.current as { id: string }).id)?.name ?? "") : activeTab ? tabLabel(activeTab) : "";
   // Back to the list it came from: history when we pushed the page, else a fresh entry.
+  const paneId = cursor ?? selection[0] ?? null;
+  // The pane's torrent as a page, on the same section.
+  const expandPane = () => {
+    if (!paneId) return;
+    openedFromList.current = true;
+    openTorrent(paneId, pane ?? "files");
+  };
   const backToList = () => {
     if (openedFromList.current) window.history.back();
     else navigate(tabId);
@@ -651,6 +684,7 @@ export function App() {
   }
 
   const detailTorrent = detailView ? list.find((x) => x.id === detailView.id) : undefined;
+  const paneTorrent = pane && paneId ? list.find((x) => x.id === paneId) : undefined;
 
   const banner = "animate-banner-in flex shrink-0 items-center gap-[10px] border-b border-ui-border bg-ui-accent-soft px-[16px] py-[8px] text-[12px] text-ui-accent";
 
@@ -754,7 +788,7 @@ export function App() {
           onCollapse={setFilterCollapsed}
         />
         </div>
-        {selectMode && !pageView && <SelectionBar count={selected.length} allPaused={selected.length > 0 && selected.every((row) => row.status === "paused")} handlers={selectionHandlers(selected)} onClear={exitSelectMode} />}
+        {selectMode && !pageView && <SelectionBar count={selected.length} allPaused={selected.length > 0 && selected.every(isStopped)} handlers={selectionHandlers(selected)} onClear={exitSelectMode} />}
         {updates.notice && (
           <div className={banner}>
             <span className="flex-1">
@@ -847,9 +881,66 @@ export function App() {
             onRowOpen={(id) => openDetails(id)}
             onListKey={onListKey}
             onAction={onAction}
+            onRowMenu={(id, x, y) => {
+              // A right click inside the selection acts on all of it; elsewhere it selects that row.
+              const ids = selection.includes(id) ? selection : [id];
+              if (!selection.includes(id)) {
+                setSelection([id]);
+                setCursor(id);
+              }
+              setRowMenu({ x, y, ids });
+            }}
             engineError={engineError}
             onOpenSettings={() => openSettingsPage("engine")}
           />
+          {rowMenu && (() => {
+            const targets = list.filter((row) => rowMenu.ids.includes(row.id));
+            return targets.length === 0 ? null : (
+              <RowMenu
+                x={rowMenu.x}
+                y={rowMenu.y}
+                handlers={selectionHandlers(targets)}
+                stopped={targets.every(isStopped)}
+                hasCover={targets.some((row) => row.cover)}
+                single={targets.length === 1}
+                onPane={(section) => {
+                  setCursor(targets[0].id);
+                  setPane(section);
+                }}
+                onPage={() => {
+                  setCursor(targets[0].id);
+                  openedFromList.current = true;
+                  openTorrent(targets[0].id, pane ?? "files");
+                }}
+                onClose={closeRowMenu}
+              />
+            );
+          })()}
+          {paneTorrent && pane && (
+            <DetailPane>
+              <Suspense fallback={null}>
+                <DetailPage
+                  id={paneTorrent.id}
+                  section={pane}
+                  onSection={setPane}
+                  onAction={onAction}
+                  onError={handleError}
+                  onPollError={onPollError}
+                  onNotice={setNotice}
+                  toolbar={
+                    <span className="flex items-center gap-[2px] pb-[6px]">
+                      <button className="rounded-[6px] p-[5px] text-ui-text-3 hover:bg-ui-surface-2 hover:text-ui-text" title={t("pane.expand")} aria-label={t("pane.expand")} onClick={expandPane}>
+                        <Maximize2 size={13} />
+                      </button>
+                      <button className="rounded-[6px] p-[5px] text-ui-text-3 hover:bg-ui-surface-2 hover:text-ui-text" title={t("pane.close")} aria-label={t("pane.close")} onClick={() => setPane(null)}>
+                        <X size={14} />
+                      </button>
+                    </span>
+                  }
+                />
+              </Suspense>
+            </DetailPane>
+          )}
           </div>
           {detailView && (
             <Suspense fallback={null}>

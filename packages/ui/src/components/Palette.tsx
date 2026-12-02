@@ -3,8 +3,8 @@ import { BookmarkPlus, CornerDownLeft, File as FileIcon, FilePlus, Files, Funnel
 import { api, type FileHit, type Settings, type Tab, type Torrent } from "@torrentx/api-client";
 import { chips, evaluate } from "@torrentx/query";
 import { useUi } from "../lib/context";
-import { COMMANDS, type CommandDef, type Handlers } from "../lib/commands";
-import { IS_MAC, keyCaps, usableKeys } from "../lib/keymap";
+import { commandById, COMMANDS, type CommandDef, type Handlers } from "../lib/commands";
+import { IS_MAC, keyCaps, keyLabel, usableKeys } from "../lib/keymap";
 import { canonical, NO_LENS, type Lens } from "../lib/lens";
 import {
   draftCompletion,
@@ -667,7 +667,7 @@ export function Palette(props: PaletteProps) {
           />
           </span>
           )}
-          {!addSource && plain && !queryMode && mode.kind !== "draft" && text.trim() !== "" && <span className="hidden shrink-0 font-code text-[10px] text-ui-text-3 xl:block">{t("palette.hint")}</span>}
+          {!addSource && plain && !queryMode && mode.kind !== "draft" && text.trim() !== "" && <span className="hidden shrink-0 font-code text-[10px] text-ui-text-3 xl:block">{t("palette.hint", { key: keyLabel(usableKeys(commandById("palette.open")?.keys ?? [], desktop)[0] ?? "Mod+P") })}</span>}
           <button
             type="button"
             data-command="torrent.add"

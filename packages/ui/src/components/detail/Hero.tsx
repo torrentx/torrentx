@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CheckCircle, Clock, Disc3, Edit3, Ellipsis, FileText, Film, Folder, FolderInput, FolderOpen, ImageOff, Link2, Pause, Play, Plus, Save, Tag, Trash, Trash2 } from "lucide-react";
 import { api, type FileInfo, type TorrentDetails } from "@torrentx/api-client";
 import { useUi } from "../../lib/context";
-import { age, bytes, duration, percent, rate, rowState, STATE_STYLE } from "../../lib/format";
+import { age, bytes, duration, isStopped, percent, rate, rowState, STATE_STYLE } from "../../lib/format";
 import { COMMAND_FOR_ACTION, type TorrentAction } from "../../lib/commands";
 import { extOf, fileClass, swarm } from "../../lib/detail";
 import { episodeCode, headNeed, mediaEpisodes, nextEpisode } from "../../lib/media";
@@ -32,7 +32,7 @@ export function Hero({ d, history, onAction, play, playHint }: HeroProps) {
   const [menu, setMenu] = useState(false);
   const state = rowState(d);
   const style = STATE_STYLE[state];
-  const paused = d.status === "paused";
+  const paused = isStopped(d);
   const known = swarm(d.trackers);
   // The format icon follows the largest file.
   const largest = [...d.files].sort((a, b) => b.size - a.size)[0];

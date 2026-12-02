@@ -121,6 +121,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/tabs", get(tabs).post(create_tab))
         .route("/tabs/{id}", axum::routing::patch(update_tab).delete(delete_tab))
         .route("/stats", get(stats))
+        .route("/fs/dirs", get(list_dirs))
         .route("/capabilities", get(capabilities))
         .route("/settings", get(get_settings).put(put_settings))
         .route("/transmission/test", post(test_transmission))
@@ -787,6 +788,59 @@ async fn reveal(
     open::that_detached(&target)
         .map_err(|e| ApiError::internal(format!("cannot open {}: {e}", target.display())))?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+// ---- folder picker ----------------------------------------------------------
+
+#[derive(Deserialize)]
+struct DirsQuery {
+    #[serde(default)]
+    path: String,
+}
+
+/// Subfolders of a folder on the machine running TorrentX: the save-path picker for browsers, which
+/// cannot open a native dialog on the server. Empty `path` = the home folder. Names only, no files;
+/// hidden folders are left out. Behind auth like every other route.
+async fn list_dirs(Query(q): Query<DirsQuery>) -> ApiResult<Json<Value>> {
+    let dir = match q.path.trim() {
+        "" => std::env::home_dir().unwrap_or_else(|| PathBuf::from("/")),
+        p => PathBuf::from(p),
+    };
+    if !dir.is_absolute() {
+        return Err(ApiError::invalid("path must be absolute"));
+    }
+    let read = tokio::task::spawn_blocking({
+        let dir = dir.clone();
+        move || -> std::io::Result<Vec<String>> {
+            let mut names: Vec<String> = std::fs::read_dir(&dir)?
+                .filter_map(|e| e.ok())
+                .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()) || e.path().is_dir())
+                .filter_map(|e| e.file_name().into_string().ok())
+                .filter(|n| !n.starts_with('.'))
+                .collect();
+            names.sort_by_key(|n| n.to_lowercase());
+            Ok(names)
+        }
+    })
+    .await
+    .map_err(|e| ApiError::internal(e.to_string()))?;
+    let dirs = read.map_err(|e| ApiError::invalid(format!("cannot read {}: {e}", dir.display())))?;
+    // Windows has one root per drive; elsewhere there is just `/`.
+    let roots: Vec<String> = if cfg!(windows) {
+        (b'A'..=b'Z')
+            .map(|c| format!("{}:\\", c as char))
+            .filter(|r| std::path::Path::new(r).exists())
+            .collect()
+    } else {
+        vec!["/".into()]
+    };
+    Ok(Json(json!({
+        "path": dir.to_string_lossy(),
+        "parent": dir.parent().map(|p| p.to_string_lossy().into_owned()),
+        "sep": std::path::MAIN_SEPARATOR.to_string(),
+        "dirs": dirs,
+        "roots": roots,
+    })))
 }
 
 // ---- tabs -------------------------------------------------------------------

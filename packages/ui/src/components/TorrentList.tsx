@@ -8,7 +8,7 @@ import { bytes } from "../lib/format";
 import { clampWidth, COLUMNS, resizeTarget, SORT_FIELD, type Column, type ColumnWidths } from "../lib/columns";
 import { ColumnsMenu } from "./ColumnsMenu";
 import { COMMANDS } from "../lib/commands";
-import { IS_MAC, keyCaps } from "../lib/keymap";
+import { IS_MAC, keyLabel, platformKeys } from "../lib/keymap";
 import { blame, hasLens, NO_LENS, removeChip, scopeOf, type Lens } from "../lib/lens";
 import { Chip } from "./Chip";
 import { TorrentRow } from "./TorrentRow";
@@ -54,6 +54,8 @@ interface TorrentListProps {
   /** Keys while the list has focus: row cursor, Space, ⏎ (the registry's local list commands). */
   onListKey: (e: KeyboardEvent) => void;
   onAction: (torrent: Torrent, action: TorrentAction) => void;
+  /** The row menu (right click or ⋯) for a row, at a point. */
+  onRowMenu: (id: string, x: number, y: number) => void;
   engineError: string | null;
   onOpenSettings: () => void;
 }
@@ -64,8 +66,8 @@ const primary = `${button} border-ui-accent bg-ui-accent font-semibold text-ui-b
 
 /** The first key of a registered command, drawn as key caps. */
 function CommandKeys({ id, tone }: { id: string; tone: string }) {
-  const binding = COMMANDS.find((c) => c.id === id)?.keys[0];
-  return binding ? <span className={`font-code text-[10px] font-normal ${tone}`}>{keyCaps(binding, IS_MAC).join(IS_MAC ? "" : "+")}</span> : null;
+  const binding = platformKeys(COMMANDS.find((c) => c.id === id)?.keys ?? [], IS_MAC)[0];
+  return binding ? <span className={`font-code text-[10px] font-normal ${tone}`}>{keyLabel(binding)}</span> : null;
 }
 
 function EmptyFrame({ icon, title, sub, children }: { icon: ReactNode; title: string; sub?: string; children?: ReactNode }) {
@@ -205,7 +207,7 @@ function ZeroResults(props: TorrentListProps) {
 }
 
 export function TorrentList(props: TorrentListProps) {
-  const { torrents, all, sort, onSort, compact, selection, cursor, onRowClick, onRowOpen, onListKey, onAction, engineError, onOpenSettings, columns, onColumns, widths, onWidths, columnsOpen, onColumnsOpen } = props;
+  const { torrents, all, sort, onSort, compact, selection, cursor, onRowClick, onRowOpen, onListKey, onAction, onRowMenu, engineError, onOpenSettings, columns, onColumns, widths, onWidths, columnsOpen, onColumnsOpen } = props;
   const headerRef = useRef<HTMLDivElement>(null);
   const startResize = (e: ReactPointerEvent, left: Column) => {
     const target = resizeTarget(columns, left);
@@ -312,6 +314,7 @@ export function TorrentList(props: TorrentListProps) {
                 onClick={(e) => onRowClick(torrent.id, e)}
                 onDoubleClick={() => onRowOpen(torrent.id)}
                 onAction={(action) => onAction(torrent, action)}
+                onMenu={(x, y) => onRowMenu(torrent.id, x, y)}
                 samples={activity.get(torrent.id)}
                 order={columns}
                 widths={widths}

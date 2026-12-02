@@ -1,6 +1,5 @@
 import {
     ChevronLeft,
-    ChevronRight,
     Funnel,
     ListFilter,
     LogOut,
@@ -50,8 +49,8 @@ interface TopBarProps {
   onLogout?: () => void;
 }
 
-const nav = "rounded-[7px] p-[6px] text-ui-text-2 hover:bg-ui-surface-2";
 const action = "rounded-[8px] border p-[7px]";
+const nav = "rounded-[7px] p-[6px] text-ui-text-2 hover:bg-ui-surface-2";
 const off = "border-transparent text-ui-text-2 hover:bg-ui-surface-2";
 const on = "border-ui-accent-line bg-ui-accent-soft text-ui-accent";
 
@@ -90,7 +89,7 @@ export function TopBar({ crumb, trailing, title, onOpenPalette, onPauseAll, onRe
           <button data-command="nav.back" onClick={crumb.onBack} className="flex shrink-0 items-center gap-[7px] rounded-[8px] border border-ui-border bg-ui-surface-2 px-[11px] py-[7px] hover:border-ui-border-strong" title={t("nav.back")}>
             <ChevronLeft size={14} className="text-ui-text-2" />
             <span className="max-w-[160px] truncate text-[12px] font-medium text-ui-text">{crumb.back}</span>
-            <KeyCaps binding="Mod+[" tone="text-ui-text-3" />
+            <KeyCaps binding={usableKeys(commandById("nav.back")?.keys ?? [], true)[0]} tone="text-ui-text-3" />
           </button>
           <span className="flex min-w-0 flex-1 items-center gap-[6px] text-[12px]">
             <span className="shrink-0 text-ui-text-3">{crumb.root ?? crumb.back}</span>
@@ -104,15 +103,6 @@ export function TopBar({ crumb, trailing, title, onOpenPalette, onPauseAll, onRe
         </>
       ) : (
         <>
-      <div className="hidden items-center gap-[2px] sm:flex">
-        <button data-command="nav.back" className={nav} onClick={() => window.history.back()} title={t("nav.back")}>
-          <ChevronLeft size={16} />
-        </button>
-        <button data-command="nav.forward" className={nav} onClick={() => window.history.forward()} title={t("nav.forward")}>
-          <ChevronRight size={16} />
-        </button>
-      </div>
-      <span className="hidden h-[18px] w-px bg-ui-border sm:block" />
       <h1 className="min-w-0 truncate text-[15px] font-semibold text-ui-text">
         {title}
       </h1>

@@ -162,6 +162,17 @@ export interface TabList {
 /** `group: null` ungroups; `order` moves the tab to that position. */
 export type TabPatch = Partial<Pick<Tab, "name" | "query" | "order" | "pinned" | "group">>;
 
+/** `GET /fs/dirs`: subfolders of a folder on the machine running TorrentX (the save-path picker). */
+export interface DirListing {
+  path: string;
+  parent: string | null;
+  /** The server's path separator. */
+  sep: string;
+  dirs: string[];
+  /** `/`, or one root per Windows drive. */
+  roots: string[];
+}
+
 export interface Stats {
   downloadRate: number;
   uploadRate: number;
@@ -373,6 +384,7 @@ function addForm(file: Blob, opts: AddOptions): FormData {
 export const api = {
   health: () => request<Health>("GET", "/health"),
   stats: () => request<Stats>("GET", "/stats"),
+  listDirs: (path: string) => request<DirListing>("GET", `/fs/dirs?path=${encodeURIComponent(path)}`),
   capabilities: () => request<Capabilities>("GET", "/capabilities"),
 
   list: () => request<Torrent[]>("GET", "/torrents"),

@@ -138,6 +138,9 @@ export function rowState(torrent: Torrent): RowState {
   return isState(torrent, "stalled") ? "stalled" : torrent.status;
 }
 
+/** Nothing is transferring and Resume starts it: paused, or stopped by an error (disk full, missing files). */
+export const isStopped = (torrent: Pick<Torrent, "status">) => torrent.status === "paused" || torrent.status === "error";
+
 /** The one mapping from a state to its dot/bar and badge colors. */
 export const STATE_STYLE: Record<RowState, { dot: string; text: string; badge: string }> = {
   downloading: { dot: "bg-ui-green", text: "text-ui-green", badge: "bg-ui-green-soft text-ui-green" },

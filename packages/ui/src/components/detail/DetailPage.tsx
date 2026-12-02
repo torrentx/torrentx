@@ -23,6 +23,8 @@ interface DetailPageProps {
   /** Files section: a file to scroll to and highlight (opened from the palette). */
   focusFile?: number | null;
   onFocused?: () => void;
+  /** Pane mode: buttons at the end of the section tabs (open as a page, close). */
+  toolbar?: ReactNode;
 }
 
 const HISTORY = 96;
@@ -39,8 +41,8 @@ function Item({ icon, label, value }: { icon: ReactNode; label: string; value: R
   );
 }
 
-/** A torrent as a page: hero, then one section at a time, each with its own address and lens. */
-export function DetailPage({ id, section, onSection, onAction, onError, onPollError, onNotice, focusFile = null, onFocused }: DetailPageProps) {
+/** A torrent as a page (or the pane under the list): hero, then one section at a time, each with its own address and lens. */
+export function DetailPage({ id, section, onSection, onAction, onError, onPollError, onNotice, focusFile = null, onFocused, toolbar }: DetailPageProps) {
   const { t, gate, date } = useUi();
   const want = { peers: section === "peers" && !gate("peerList"), pieces: section === "pieces" && !gate("pieces") };
   const { details, peers, pieces } = useDetails(id, want, { onError: onPollError });
@@ -87,6 +89,7 @@ export function DetailPage({ id, section, onSection, onAction, onError, onPollEr
           </button>
         ))}
         <span className="flex-1" />
+        {toolbar}
       </nav>
       <div className="flex flex-col bg-ui-surface">
         {section === "files" && <FilesSection d={d} query={query} onQuery={setQuery} onError={onError} onNotice={onNotice} focusFile={focusFile} onFocused={onFocused} play={playback.play} playHint={playback.hint} />}

@@ -37,6 +37,8 @@ import {
   type SectionProps,
 } from "./sections";
 import { useSettingsStore } from "./useSettingsStore";
+import { keyLabel, usableKeys } from "../../lib/keymap";
+import { commandById } from "../../lib/commands";
 
 const ICONS: Record<SettingsSection, ReactNode> = {
   general: <Cog size={14} />,
@@ -183,7 +185,7 @@ export function SettingsPage(props: SettingsPageProps) {
         )}
         {content}
         <p className="flex flex-wrap items-center gap-[6px] font-code text-[10px] leading-[15px] text-ui-text-3">
-          {t("set.footer")}
+          {t("set.footer", { key: keyLabel(usableKeys(commandById("nav.back")?.keys ?? [], true)[0]) })}
           <button
             className="flex items-center gap-[4px] rounded-[5px] border border-ui-border px-[6px] py-[2px] text-ui-text-2 hover:text-ui-text"
             title={t("set.copyLink")}
