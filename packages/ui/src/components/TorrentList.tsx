@@ -1,11 +1,11 @@
-import { useRef, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { AlertTriangle, Check, FilePlus, Funnel, FunnelX, Inbox, Link2, LoaderCircle, Search, TriangleAlert, Undo2, Columns3Cog } from "lucide-react";
 import type { Torrent } from "@torrentx/api-client";
 import { chips, evaluate, type Field, type Node, type ParseError, type SortKey } from "@torrentx/query";
 import { useUi } from "../lib/context";
 import { useActivity } from "../lib/hooks";
 import { bytes } from "../lib/format";
-import { clampWidth, COLUMNS, resizeTarget, SORT_FIELD, type Column, type ColumnWidths } from "../lib/columns";
+import { COLUMNS, resizeColumn, SORT_FIELD, widthStyle, type Column, type ColumnWidths } from "../lib/columns";
 import { ColumnsMenu } from "./ColumnsMenu";
 import { COMMANDS } from "../lib/commands";
 import { IS_MAC, keyLabel, platformKeys } from "../lib/keymap";
@@ -209,35 +209,58 @@ function ZeroResults(props: TorrentListProps) {
 export function TorrentList(props: TorrentListProps) {
   const { torrents, all, sort, onSort, compact, selection, cursor, onRowClick, onRowOpen, onListKey, onAction, onRowMenu, engineError, onOpenSettings, columns, onColumns, widths, onWidths, columnsOpen, onColumnsOpen } = props;
   const headerRef = useRef<HTMLDivElement>(null);
-  const startResize = (e: ReactPointerEvent, left: Column) => {
-    const target = resizeTarget(columns, left);
-    const cell = target && headerRef.current?.querySelector<HTMLElement>(`[data-col="${target.column}"]`);
-    if (!target || !cell) return;
+  const rootRef = useRef<HTMLDivElement>(null);
+  // While dragging a column border: the column's box in the list (shaded through the rows) and its width.
+  const [guide, setGuide] = useState<{ left: number; width: number } | null>(null);
+  const cellOf = (column: Column) => headerRef.current?.querySelector<HTMLElement>(`[data-col="${column}"]`);
+  const startResize = (e: ReactPointerEvent, column: Column) => {
+    const cell = cellOf(column);
+    if (!cell) return;
     e.preventDefault();
     e.stopPropagation();
     const handle = e.currentTarget as HTMLElement;
     handle.setPointerCapture(e.pointerId);
     const startX = e.clientX;
     const start = cell.offsetWidth;
-    const move = (ev: PointerEvent) => onWidths({ ...widths, [target.column]: clampWidth(start + target.sign * (ev.clientX - startX)) });
+    const nameNow = cellOf("name")?.offsetWidth ?? 0;
+    const show = () => {
+      const box = cell.getBoundingClientRect();
+      setGuide({ left: box.left - (rootRef.current?.getBoundingClientRect().left ?? 0), width: Math.round(box.width) });
+    };
+    show();
+    let done = false;
+    const move = (ev: PointerEvent) => {
+      // The button came up outside the window, where no pointerup reaches us.
+      if (ev.buttons === 0) return up();
+      onWidths(resizeColumn(widths, column, start + ev.clientX - startX, nameNow));
+      requestAnimationFrame(() => !done && show());
+    };
+    // Any way the drag can end: release, cancel, capture lost, or the window losing focus.
+    const ends = ["pointerup", "pointercancel", "lostpointercapture"] as const;
     const up = () => {
+      if (done) return;
+      done = true;
+      setGuide(null);
       handle.removeEventListener("pointermove", move);
-      handle.removeEventListener("pointerup", up);
-      handle.removeEventListener("pointercancel", up);
+      for (const type of ends) handle.removeEventListener(type, up);
+      window.removeEventListener("blur", up);
     };
     handle.addEventListener("pointermove", move);
-    handle.addEventListener("pointerup", up);
-    handle.addEventListener("pointercancel", up);
+    for (const type of ends) handle.addEventListener(type, up);
+    window.addEventListener("blur", up);
   };
-  const resetWidth = (left: Column) => {
-    const target = resizeTarget(columns, left);
-    if (target) onWidths(Object.fromEntries(Object.entries(widths).filter(([c]) => c !== target.column)));
-  };
+  // Double-click: the default width; for `name`, filling again.
+  const resetWidth = (column: Column) => onWidths(Object.fromEntries(Object.entries(widths).filter(([c]) => c !== column)));
   const { t } = useUi();
   const activity = useActivity(all);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div ref={rootRef} className="relative flex min-h-0 flex-1 flex-col">
+      {guide && (
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 z-20 border-x border-ui-accent bg-ui-accent/[0.12]" style={{ left: guide.left, width: guide.width }}>
+          <span className="absolute -right-px top-[4px] translate-x-full whitespace-nowrap rounded-r-[4px] bg-ui-accent px-[5px] py-[1px] font-code text-[10px] text-ui-bg">{guide.width}px</span>
+        </div>
+      )}
       {engineError && (
         <div className="flex items-center gap-[10px] border-b border-ui-border bg-ui-red-soft px-[16px] py-[8px] text-[12px] text-ui-red">
           <AlertTriangle size={14} className="shrink-0" />
@@ -247,7 +270,7 @@ export function TorrentList(props: TorrentListProps) {
           </button>
         </div>
       )}
-      <div ref={headerRef} className="relative flex shrink-0 items-center gap-[10px] border-b border-ui-border px-[16px] py-[9px] font-code text-[10px] tracking-[1px] text-ui-text-3">
+      <div ref={headerRef} className="group/head relative flex shrink-0 items-center gap-[10px] border-b border-ui-border-strong px-[16px] py-[9px] font-code text-[10px] tracking-[1px] text-ui-text-3">
         <span className="w-[7px] shrink-0" />
         {columns.map((id) => (
           // Headers hold no sort state: a click only edits the `sort:` chip.
@@ -255,14 +278,13 @@ export function TorrentList(props: TorrentListProps) {
             key={id}
             data-col={id}
             onClick={() => onSort(SORT_FIELD[id])}
-            style={widths[id] ? { width: widths[id] } : undefined}
+            style={widthStyle(id, widths)}
             className={`${COLUMNS[id]} relative uppercase hover:text-ui-text-2 ${sort?.field === SORT_FIELD[id] ? "text-ui-cyan" : ""}`}
           >
             {t(`list.col.${id}`)}
             {sort?.field === SORT_FIELD[id] && (sort.desc ? " ↓" : " ↑")}
-            {resizeTarget(columns, id) && (
-              // The border to the right: drag to resize, double-click for the default width.
-              <span
+            {/* The border to the right: drag to resize this column, double-click for the default width. */}
+            <span
                 role="separator"
                 aria-orientation="vertical"
                 title={t("columns.resize")}
@@ -272,11 +294,14 @@ export function TorrentList(props: TorrentListProps) {
                   e.stopPropagation();
                   resetWidth(id);
                 }}
-                className="absolute -right-[8px] top-[-9px] bottom-[-9px] z-10 w-[6px] cursor-col-resize rounded-[2px] hover:bg-ui-accent-line active:bg-ui-accent"
-              />
-            )}
+                className="group/grip absolute -right-[10px] top-[-9px] bottom-[-9px] z-10 flex w-[10px] cursor-col-resize justify-center"
+              >
+                {/* Always drawn so the borders are findable; brighter over the header, accent under the pointer. */}
+                <span className="my-[6px] w-px rounded-full bg-ui-border-strong group-hover/head:bg-ui-text-3 group-hover/grip:w-[3px] group-hover/grip:bg-ui-accent group-active/grip:bg-ui-accent" />
+              </span>
           </button>
         ))}
+        {widths.name !== undefined && <span className="flex-1" />}
         {/* Room for the columns button, matched by the same spacer at the end of every row. */}
         <span className="w-[14px] shrink-0" />
         <button

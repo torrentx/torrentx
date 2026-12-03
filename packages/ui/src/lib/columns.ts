@@ -55,27 +55,39 @@ export function moveColumn(order: Column[], from: number, to: number): Column[] 
 /** Where a column dragged from `from` lands when dropped in gap `gap` (0 = before the first, n = after the last). */
 export const dropIndex = (from: number, gap: number) => (gap > from ? gap - 1 : gap);
 
-/** Widths the user dragged, in px; a column without one keeps its default. `name` always fills the rest. */
+/**
+ * Widths the user dragged, in px; a column without one keeps its default. Without a `name` width, `name` fills the
+ * rest; with one, the row is laid out from the left and a filler takes the rest (see `resizeColumn`).
+ */
 export type ColumnWidths = Partial<Record<Column, number>>;
 
 export const MIN_COLUMN = 44;
 export const MAX_COLUMN = 600;
-export const clampWidth = (px: number) => Math.round(Math.max(MIN_COLUMN, Math.min(MAX_COLUMN, px)));
+/** `name` may be dragged as wide as the screen; the others stay below `MAX_COLUMN`. */
+export const MAX_NAME = 4000;
+export const clampWidth = (px: number, column?: Column) => Math.round(Math.max(MIN_COLUMN, Math.min(column === "name" ? MAX_NAME : MAX_COLUMN, px)));
 
-/** Saved widths, repaired: only known fixed columns with numeric widths, clamped. */
+/** Saved widths, repaired: only known columns with numeric widths, clamped. */
 export function columnWidths(saved: unknown): ColumnWidths {
   if (!saved || typeof saved !== "object") return {};
   return Object.fromEntries(
-    Object.entries(saved).flatMap(([key, px]) => (key !== "name" && COLUMN_ORDER.includes(key as Column) && typeof px === "number" && Number.isFinite(px) ? [[key, clampWidth(px)]] : [])),
+    Object.entries(saved).flatMap(([key, px]) => (COLUMN_ORDER.includes(key as Column) && typeof px === "number" && Number.isFinite(px) ? [[key, clampWidth(px, key as Column)]] : [])),
   );
 }
 
+/** A cell's inline width; a pinned `name` may still shrink, so the row never overflows its screen. */
+export function widthStyle(column: Column, widths: ColumnWidths): { width: number; flex?: string } | undefined {
+  const width = widths[column];
+  if (width === undefined) return undefined;
+  // shortcut: a full row squeezes `name` instead of scrolling sideways as a spreadsheet would; add a horizontal scroll if that bites.
+  return column === "name" ? { width, flex: "0 1 auto" } : { width };
+}
+
 /**
- * The column a header border resizes and in which direction: its left column, or, when that is the
- * filling `name`, its right neighbour (dragging right makes the neighbour narrower). Null: nothing to resize.
+ * Widths after dragging the border to the right of `column` to `px`, as in a spreadsheet: that column takes the width,
+ * the border follows the pointer and the columns after it move. A filling `name` would hold the right side still and
+ * move the column instead, so its current width (`nameNow`) is pinned first and the filler at the row end takes the rest.
  */
-export function resizeTarget(order: Column[], left: Column): { column: Column; sign: 1 | -1 } | null {
-  if (left !== "name") return { column: left, sign: 1 };
-  const right = order[order.indexOf(left) + 1];
-  return right ? { column: right, sign: -1 } : null;
+export function resizeColumn(widths: ColumnWidths, column: Column, px: number, nameNow: number): ColumnWidths {
+  return { ...widths, name: widths.name ?? clampWidth(nameNow, "name"), [column]: clampWidth(px, column) };
 }

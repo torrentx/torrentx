@@ -23,7 +23,7 @@ interface DetailPageProps {
   /** Files section: a file to scroll to and highlight (opened from the palette). */
   focusFile?: number | null;
   onFocused?: () => void;
-  /** Pane mode: buttons at the end of the section tabs (open as a page, close). */
+  /** Pane mode: no hero; these buttons sit at the end of the section tabs (open as a page, close). */
   toolbar?: ReactNode;
 }
 
@@ -41,7 +41,7 @@ function Item({ icon, label, value }: { icon: ReactNode; label: string; value: R
   );
 }
 
-/** A torrent as a page (or the pane under the list): hero, then one section at a time, each with its own address and lens. */
+/** A torrent as a page (or, without the hero, the pane under the list): hero, then one section at a time, each with its own address and lens. */
 export function DetailPage({ id, section, onSection, onAction, onError, onPollError, onNotice, focusFile = null, onFocused, toolbar }: DetailPageProps) {
   const { t, gate, date } = useUi();
   const want = { peers: section === "peers" && !gate("peerList"), pieces: section === "pieces" && !gate("pieces") };
@@ -73,10 +73,11 @@ export function DetailPage({ id, section, onSection, onAction, onError, onPollEr
   const cells = pieces.data ? pieceCells(pieces.data.bitfield, pieces.data.count, 2400) : null;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    // Page: one scroll, the hero scrolls away under sticky tabs. Pane: tabs stay put, each section scrolls on its own.
+    <div className={`flex min-h-0 flex-1 flex-col ${toolbar ? "overflow-hidden" : "overflow-y-auto"}`}>
       {playback.overlay}
-      <Hero d={d} history={history.down} onAction={(action) => onAction(d, action)} play={playback.play} playHint={playback.hint} />
-      <nav className="sticky top-0 z-10 flex shrink-0 items-center gap-[4px] overflow-x-auto border-b border-ui-border bg-ui-chrome px-[14px] pt-[9px] [&>button]:shrink-0 [&>button]:whitespace-nowrap" aria-label={t("detail.sections")}>
+      {!toolbar && <Hero d={d} history={history.down} onAction={(action) => onAction(d, action)} play={playback.play} playHint={playback.hint} />}
+      <nav className={`${toolbar ? "" : "sticky top-0 z-10"} flex shrink-0 items-center gap-[4px] overflow-x-auto border-b border-ui-border bg-ui-chrome px-[14px] pt-[9px] [&>button]:shrink-0 [&>button]:whitespace-nowrap`} aria-label={t("detail.sections")}>
         {SECTIONS.map((s) => (
           <button
             key={s}
@@ -91,7 +92,7 @@ export function DetailPage({ id, section, onSection, onAction, onError, onPollEr
         <span className="flex-1" />
         {toolbar}
       </nav>
-      <div className="flex flex-col bg-ui-surface">
+      <div key={toolbar ? section : undefined} className={`flex flex-col bg-ui-surface ${toolbar ? "min-h-0 flex-1 overflow-y-auto" : ""}`}>
         {section === "files" && <FilesSection d={d} query={query} onQuery={setQuery} onError={onError} onNotice={onNotice} focusFile={focusFile} onFocused={onFocused} play={playback.play} playHint={playback.hint} />}
         {section === "peers" && <PeersSection d={d} query={query} onQuery={setQuery} peers={peers.data} error={peers.error?.message ?? null} />}
         {section === "trackers" && <TrackersSection d={d} query={query} onQuery={setQuery} onError={onError} onReload={reload} />}

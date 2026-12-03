@@ -4,7 +4,7 @@ import { api, type Torrent } from "@torrentx/api-client";
 import { useRowCover } from "./detail/useCover";
 import { useUi } from "../lib/context";
 import { graphPaths, isActive, type Sample } from "../lib/activity";
-import { COLUMNS, type Column, type ColumnWidths } from "../lib/columns";
+import { COLUMNS, widthStyle, type Column, type ColumnWidths } from "../lib/columns";
 import { age, bytes, percent, rate, isStopped, rowState, STATE_STYLE } from "../lib/format";
 import type { TorrentAction } from "../lib/commands";
 
@@ -51,7 +51,8 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
           ? t("row.paused")
           : null;
   const meta = [torrent.tracker, reason ?? t("row.added", { when: age(torrent.addedAt) })].filter(Boolean).join(" · ");
-  const done = torrent.progress >= 1;
+  const pct = torrent.progress * 100;
+  const label = percent(torrent.progress);
   const moving = (n: number) => n > 0;
 
   const cells: Record<Column, ReactElement<{ style?: CSSProperties }>> = {
@@ -71,11 +72,21 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
         <div key="size" className={`${COLUMNS.size} font-code text-[11px] text-ui-text-2`}>{bytes(torrent.size)}</div>
     ),
     progress: (
-        <div key="progress" className={`${COLUMNS.progress} flex flex-col gap-[4px]`}>
-          <div className="h-[5px] w-full overflow-hidden rounded-[3px] bg-ui-surface-3">
-            <div className={`h-[5px] rounded-[3px] transition-[width,background-color] duration-[1500ms] ease-linear motion-reduce:transition-none ${style.dot}`} style={{ width: `${torrent.progress * 100}%` }} />
+        <div key="progress" className={COLUMNS.progress}>
+          {/* The figure sits in the bar: track-coloured text over the track, and a copy clipped to the fill in the page colour. */}
+          <div className="relative h-[16px] w-full overflow-hidden rounded-[4px] bg-ui-surface-3 font-code text-[10px] leading-[16px]">
+            <div className={`absolute inset-y-0 left-0 transition-[width,background-color] duration-[1500ms] ease-linear motion-reduce:transition-none ${style.dot}`} style={{ width: `${pct}%` }} />
+            <span className="absolute inset-0 text-center text-ui-text transition-[clip-path] duration-[1500ms] ease-linear motion-reduce:transition-none" style={{ clipPath: `inset(0 0 0 ${pct}%)` }}>
+              {label}
+            </span>
+            <span
+              aria-hidden
+              className="absolute inset-0 text-center text-ui-bg transition-[clip-path] duration-[1500ms] ease-linear motion-reduce:transition-none"
+              style={{ clipPath: `inset(0 ${100 - pct}% 0 0)` }}
+            >
+              {label}
+            </span>
           </div>
-          {!compact && <span className="font-code text-[10px] text-ui-text-2">{done ? t("row.done") : percent(torrent.progress)}</span>}
         </div>
     ),
     down: (
@@ -177,7 +188,8 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
         </svg>
       )}
       <span className={`h-[7px] w-[7px] shrink-0 rounded-full transition-colors duration-300 ${style.dot}`} />
-      {order.map((column) => (widths[column] ? cloneElement(cells[column], { style: { width: widths[column], overflow: "hidden", textOverflow: "ellipsis" } }) : cells[column]))}
+      {order.map((column) => (widths[column] ? cloneElement(cells[column], { style: { ...widthStyle(column, widths), overflow: "hidden", textOverflow: "ellipsis" } }) : cells[column]))}
+      {widths.name !== undefined && <span className="flex-1" />}
       <span aria-hidden className="w-[14px] shrink-0" />
       {/* Quick actions float over the row's right end; data columns never move. */}
       <div
