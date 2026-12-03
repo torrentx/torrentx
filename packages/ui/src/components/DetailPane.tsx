@@ -42,7 +42,7 @@ export function DetailPane({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div ref={box} className="flex shrink-0 animate-pane-open flex-col border-t border-ui-border" style={{ height: height ?? "45%", minHeight: MIN }}>
+    <div ref={box} className="flex shrink-0 animate-pane-open flex-col border-t border-ui-border" style={{ height: height ?? "45%", minHeight: MIN, maxHeight: `calc(100% - ${LIST_MIN}px)` }}>
       <div
         role="separator"
         aria-orientation="horizontal"
