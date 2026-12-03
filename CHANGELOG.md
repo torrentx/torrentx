@@ -1,3 +1,96 @@
+## 0.2.2 (2026-12-03)
+
+### Features
+
+- torrent pane under the list, full row menu, folder browsing
+- headerless torrent pane, progress figures in the bar, spreadsheet-style column resizing
+- macOS HIG conformance, row click preference
+- v4 app icon that follows the accent colour
+
+#### New app icon that follows the accent colour
+
+The app, tray and notification icons use the new design. The Dock icon (macOS), the window icon (Windows, Linux), notification icons (Windows, Linux) and the browser tab icon change colour with the accent picked in Settings.
+
+#### Torrent panel under the list, a full right-click menu and folder browsing
+
+A click on a torrent now shows it in a resizable panel under the list (drag its top edge; double-click resets it),
+and the panel follows the arrow keys. Enter on the torrent already shown, a double click or the expand button
+opens it as a full page as before. Esc or × closes the panel.
+
+Right-clicking a torrent (or its ⋯ button) opens one menu with everything the torrent page offers: pause or
+resume, verify, reannounce, tags, rename, move, show in file manager, copy magnet or info-hash, save the
+.torrent file, remove the cover, remove, plus a jump to each section of its panel. Inside a selection it acts on
+the whole selection.
+
+Save folders have a Browse button in the add flow and in settings: the desktop app opens the system folder dialog;
+a browser lists folders on the machine running TorrentX (`GET /api/v1/fs/dirs`).
+
+Fixes:
+
+- A torrent stopped by an error (for example a full disk) can be resumed again: Resume restarts and re-checks it.
+- The list is ordered newest first when no `sort:` is set.
+- Windows and Linux use their own shortcuts where macOS ones feel foreign (Alt+← / Alt+→ for back and forward,
+  Delete and Shift+Delete to remove), and hints no longer show ⌘ or ⌥ there.
+- A skipped file can be set back to Normal from its priority menu; Low and High explain why they are unavailable
+  on engines without file priorities.
+- The top bar's unlabelled back and forward arrows are gone; the breadcrumb's back button names where it goes.
+
+#### A macOS app that behaves like one
+
+On macOS TorrentX now has a full menu bar (TorrentX, File, Edit, View, Torrent, Window, Help) listing every
+command with its key, in the UI language; Edit's Undo, Copy, Paste and Select All work in text fields. The menu
+bar icon is a template image that follows the menu bar's appearance, and clicking it opens its menu (Show
+TorrentX is the first item) instead of toggling the window.
+
+`.torrent` files and `magnet:` links open with TorrentX from Finder, the Dock or a browser, whether the app is
+running or not; the add flow shows them and nothing is added until you confirm. The window remembers its size,
+position and full-screen state.
+
+Shortcuts on macOS: the palette opens with ⌘T (⌘P is left to Print), ⌘I shows the cursor torrent in the panel,
+⌃⌘S toggles the sidebar and ⌃⌘F enters full screen. Windows and Linux keys are unchanged.
+
+In the desktop window, interface labels are no longer selectable text and the web view's page menu (Reload,
+Inspect Element) is gone; names, hashes, paths, figures and terminal output stay selectable. Increase Contrast
+strengthens borders and secondary text, and Reduce Transparency makes blurred backdrops opaque.
+
+Confirmations have Cancel and one action button, no ✕; Return removes a torrent only when its files are kept.
+English titles, buttons and menu items use title case, commands that ask for more input end with `…`, and dialog
+and settings text is 13 px. `pnpm lint` fails on text below 10 px.
+
+#### Choose what a click on a torrent opens
+
+Settings → Appearance has "Clicking a Torrent Opens": the pane below the list (default) or the torrent page.
+A double click always opens the page. The pane now grows up from the list instead of appearing at full height,
+and only the column border under the pointer lights up in the list header.
+
+### Fixes
+
+- accessibility fixes from the UI audit
+- keep the list visible when the window shrinks under a tall torrent pane
+
+#### Accessibility fixes from the UI audit
+
+The keyboard shortcut sheet now takes focus, keeps Tab inside and returns focus when it closes. Placeholder text
+and the light theme's tertiary text reach 4.5:1 contrast. A cover that fails to load no longer shows a broken image.
+Banner close buttons and the columns button have a 24 px hit area, the smallest labels are 10 px instead of 9 px,
+and pages have a proper heading outline (the breadcrumb's current page is the h1).
+
+#### Lighter torrent panel, progress figures in the bar, spreadsheet-style column resizing
+
+The panel under the list drops the torrent header and opens on its section tabs, rising in like the terminal.
+The tabs stay in place while each section scrolls on its own.
+
+Each row's progress bar is taller and shows the percentage inside it, in compact rows too; "done" is gone.
+
+Column borders in the list header are visible. Dragging one resizes the column on its left, as in a spreadsheet:
+the border follows the pointer, the column is shaded down the list and its width in pixels is shown. The Name
+column can be resized too; double-click a border to reset it. A drag released outside the window no longer
+gets stuck.
+
+#### Torrent pane no longer covers the list after the window shrinks
+
+A pane dragged tall in a large window now leaves at least 120 px of the list visible when the window gets smaller.
+
 ## 0.2.1 (2026-12-01)
 
 ### Features
