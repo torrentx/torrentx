@@ -128,7 +128,9 @@ openspec/                   specs and change proposals
   from it or an accelerator differs from the command's macOS key; `textEditing` / `local` commands get no accelerator. Open
   with (`src/open.rs`): `.torrent` (`bundle.fileAssociations`, refused over 10 MiB) and `magnet:` (`tauri-plugin-deep-link`),
   from `RunEvent::Opened` or a second launch's arguments, queued until the page has loaded. The macOS menu bar extra is a
-  template image (`icons/tray-template.png`) whose click opens its menu; Windows/Linux keep click-to-toggle.
+  template image (`icons/tray-template.png`) whose click opens its menu; Windows/Linux keep click-to-toggle. The running app's icon follows
+  `appearance.accent` (`src/icon.rs`, `icons/accent/*.png`): Dock icon on macOS, window and notification icon on Windows/Linux;
+  the bundle icon stays green; the web favicon is `apps/web/public/icon/<accent>.svg`. Sources: `pen/icons/v4/`.
   `tauri-plugin-window-state` restores size and position (`start_minimized` still hides the window). In the desktop window
   (`html[data-desktop]`, `apps/web/src/index.css`) chrome is not selectable and shows the arrow; content users copy
   (names, hashes, paths, figures, terminal output) carries `data-selectable`; one `contextmenu` listener drops the web

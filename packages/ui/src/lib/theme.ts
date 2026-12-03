@@ -23,5 +23,6 @@ export function useApplyPrefs(prefs: Preferences) {
     root.dataset.theme = resolved;
     root.dataset.accent = accent;
     root.lang = prefs.language;
+    document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.setAttribute("href", `/icon/${accent}.svg`);
   }, [resolved, accent, prefs.language]);
 }

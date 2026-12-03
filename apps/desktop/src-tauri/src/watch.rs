@@ -44,6 +44,10 @@ fn notify(app: &AppHandle, prefs: &Preferences, event: &ServerEvent) {
     if sound {
         b = b.sound(SOUND);
     }
+    #[cfg(not(target_os = "macos"))]
+    if let Some(icon) = crate::icon::notification_path(app, prefs.appearance.accent) {
+        b = b.icon(icon);
+    }
     if let Err(e) = b.show() {
         tracing::warn!("cannot show notification: {e}");
     }
@@ -63,6 +67,7 @@ pub fn follow_server(app: AppHandle, info: ServerInfo) {
             match event {
                 ServerEvent::SettingsChanged => {
                     apply_autostart(&app, &prefs);
+                    crate::icon::apply(&app, prefs.appearance.accent);
                     #[cfg(target_os = "macos")]
                     crate::menu::apply(&app, prefs.language);
                 }
@@ -87,6 +92,7 @@ pub fn follow_remote(app: AppHandle, config_path: PathBuf, base: String) {
                 if let Ok(c) = Config::load_or_create(&config_path) {
                     prefs = c.preferences;
                     apply_autostart(&app, &prefs);
+                    crate::icon::apply(&app, prefs.appearance.accent);
                     #[cfg(target_os = "macos")]
                     crate::menu::apply(&app, prefs.language);
                 }

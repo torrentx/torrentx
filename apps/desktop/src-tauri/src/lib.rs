@@ -3,6 +3,7 @@
 //! and lives in the tray.
 
 #[cfg(target_os = "macos")]
+mod icon;
 mod menu;
 mod open;
 mod watch;
@@ -157,6 +158,7 @@ async fn connect(app: &AppHandle, config_path: &Path) -> Result<(String, String)
             let info = server.info();
             *app.state::<Server>().0.lock().unwrap() = Some(server);
             watch::apply_autostart(app, &config.preferences);
+            icon::apply(app, config.preferences.appearance.accent);
             watch::follow_server(app.clone(), info);
             Ok((base, window_url))
         }
@@ -204,6 +206,7 @@ fn open_window(app: &AppHandle, url: &str, visible: bool) -> tauri::Result<()> {
     #[cfg(target_os = "linux")]
     let builder = builder.transparent(true);
     builder.build()?;
+    icon::reapply(app);
     Ok(())
 }
 
@@ -311,9 +314,11 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
                 toggle_window(tray.app_handle());
             }
         });
+    // shortcut: the white glyph suits the dark default taskbar / panel; tray-black.png is ready for a light one once
+    // the system theme is read here.
     #[cfg(not(target_os = "macos"))]
-    if let Some(icon) = app.default_window_icon() {
-        tray = tray.icon(icon.clone());
+    {
+        tray = tray.icon(tauri::image::Image::from_bytes(include_bytes!("../icons/tray-white.png"))?);
     }
     tray.build(app)?;
     Ok(())
