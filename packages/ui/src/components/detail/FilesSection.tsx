@@ -316,7 +316,7 @@ export function FileCells({ row, compact = false, torrentName, depth }: FileCell
       <>
         <span className="flex min-w-0 flex-1 items-center gap-[6px]" style={depth === undefined ? undefined : { paddingLeft: depth * 18 + 18 }}>
           <FileIcon ext={row.ext} />
-          <span className="min-w-0 truncate font-code text-[11px] text-ui-text" title={row.path}>
+          <span data-selectable className="min-w-0 truncate font-code text-[11px] text-ui-text" title={row.path}>
             {depth === undefined ? row.path : row.name}
           </span>
         </span>

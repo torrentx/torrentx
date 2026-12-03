@@ -139,3 +139,20 @@
   color: rgb(var(--ui-text-3));
   opacity: 1;
 }
+
+/* Increase Contrast (system setting): secondary text ≥ 7:1 and control borders ≥ 3:1 on every surface. */
+@media (prefers-contrast: more) {
+  :root,
+  :root[data-theme="dark"] {
+    --ui-border: 110 126 118;
+    --ui-border-strong: 140 156 148;
+    --ui-text-2: 210 222 215;
+    --ui-text-3: 185 200 192;
+  }
+  :root[data-theme="light"] {
+    --ui-border: 118 128 122;
+    --ui-border-strong: 90 100 94;
+    --ui-text-2: 30 36 33;
+    --ui-text-3: 52 60 56;
+  }
+}

@@ -150,6 +150,14 @@ export function SettingsPage(props: SettingsPageProps) {
     </>
   );
 
+  const discardAndLeave = () => {
+    const proceed = leaving;
+    stagedRef.current = 0;
+    store.discard();
+    setLeaving(null);
+    proceed?.();
+  };
+
   return (
     <div className="flex min-h-0 flex-1 max-md:flex-col">
       <nav className="flex w-[214px] shrink-0 flex-col gap-[2px] overflow-y-auto border-r border-ui-border bg-ui-chrome px-[10px] py-[12px] max-md:w-full max-md:flex-row max-md:overflow-x-auto max-md:border-b max-md:border-r-0 max-md:py-[8px]" aria-label={t("set.title")}>
@@ -203,25 +211,18 @@ export function SettingsPage(props: SettingsPageProps) {
             </>
           }
           onClose={() => setLeaving(null)}
+          confirm
+          onReturn={discardAndLeave}
           footer={
             <>
               <Button onClick={() => setLeaving(null)}>{t("set.leave.stay")}</Button>
-              <Button
-                tone="primary"
-                onClick={() => {
-                  const proceed = leaving;
-                  stagedRef.current = 0;
-                  store.discard();
-                  setLeaving(null);
-                  proceed();
-                }}
-              >
+              <Button tone="primary" onClick={discardAndLeave}>
                 {t("set.leave.discard")}
               </Button>
             </>
           }
         >
-          <p className="text-[12px] text-ui-text-2">{t("set.leave.body", { n: staged })}</p>
+          <p className="text-ui-text-2">{t("set.leave.body", { n: staged })}</p>
         </Modal>
       )}
     </div>

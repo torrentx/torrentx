@@ -18,7 +18,7 @@ import { isStopped } from "../lib/format";
 import type { Section } from "../lib/detail";
 import { DetailPane } from "./DetailPane";
 import { RowMenu } from "./RowMenu";
-import { initDesktopChrome, isTauri } from "../lib/window";
+import { initDesktopChrome, isTauri, setShellTarget } from "../lib/window";
 import type { AddSource } from "../lib/addFlow";
 import { FilterBar, type SaveDraft } from "./FilterBar";
 import { Shell } from "./Shell";
@@ -167,6 +167,13 @@ export function App() {
   const [paletteClosing, setPaletteClosing] = useState(false);
   const closePalette = () => setPaletteClosing(true);
   useEffect(() => setPaletteClosing(false), [palette]);
+  // Several files opened with TorrentX at once: each gets the add flow in turn.
+  const addQueue = useRef<AddSource[]>([]);
+  const paletteOpen = useRef(false);
+  paletteOpen.current = palette !== null;
+  useEffect(() => {
+    if (palette === null && addQueue.current.length) setPalette({ input: "", add: addQueue.current.shift() });
+  }, [palette]);
   useEffect(() => {
     if (!paletteClosing) return;
     const id = setTimeout(() => setPalette(null), PALETTE_EXIT_MS);
@@ -534,6 +541,7 @@ export function App() {
     "list.open": handler(() => {
       const id = cursor ?? selection[0] ?? null;
       if (pane && id === paneId) expandPane();
+      else if (id && prefs.rowClick === "page") openDetails(id);
       else if (id) setPane("files");
     }, cursor || selection.length ? null : t("cmd.needSelection")),
     ...selectionHandlers(selected),
@@ -551,6 +559,28 @@ export function App() {
   };
   const dialogOpen = palette !== null || sheetOpen || !!removing || !!prompt;
   useKeymap(COMMANDS, handlers, !needsLogin && !dialogOpen, DESKTOP);
+  // Menu bar items and files opened with TorrentX (desktop shell). A disabled command says why, as its row would.
+  const shellHandlers = useRef(handlers);
+  shellHandlers.current = handlers;
+  useEffect(
+    () =>
+      setShellTarget({
+        command: (id) => {
+          const h = shellHandlers.current[id];
+          if (!h || h.unavailable) return;
+          if (h.disabled) setNotice(h.disabled);
+          else h.run();
+        },
+        open: (add) => {
+          if (paletteOpen.current) addQueue.current.push(add);
+          else {
+            paletteOpen.current = true;
+            setPalette({ input: "", add });
+          }
+        },
+      }),
+    [],
+  );
 
   const onListKey = (e: ReactKeyboardEvent) => {
     const found = commandFor(e.nativeEvent, LIST_KEYS, { mac: IS_MAC, desktop: DESKTOP });
@@ -567,10 +597,11 @@ export function App() {
       setCursor(id);
       return;
     }
-    // A plain click shows the torrent in the pane under the list; a double click opens its page.
+    // A plain click shows the torrent in the pane under the list (or its page, per `rowClick`); a double click opens its page.
     setSelection([id]);
     setCursor(id);
-    setPane((current) => current ?? "files");
+    if (prefs.rowClick === "page") openDetails(id);
+    else setPane((current) => current ?? "files");
   };
   const exitSelectMode = () => {
     setSelectMode(false);

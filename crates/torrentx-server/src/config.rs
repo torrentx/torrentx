@@ -111,6 +111,17 @@ pub enum DateFormat {
     Iso,
 }
 
+/// What a plain click on a torrent row opens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum RowClick {
+    /// The pane under the list.
+    #[default]
+    Pane,
+    /// The torrent page.
+    Page,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Notifications {
@@ -144,6 +155,7 @@ pub struct Preferences {
     pub show_speed_graph: bool,
     pub show_piece_map: bool,
     pub date_format: DateFormat,
+    pub row_click: RowClick,
     pub notifications: Notifications,
     /// Video player for Play: an app name (macOS) or command; empty = the first one found.
     pub player: String,
@@ -184,6 +196,7 @@ struct PreferencesCurrent {
     show_speed_graph: bool,
     show_piece_map: bool,
     date_format: DateFormat,
+    row_click: RowClick,
     notifications: Notifications,
     player: String,
 }
@@ -205,6 +218,7 @@ impl From<Preferences> for PreferencesCurrent {
             show_speed_graph: p.show_speed_graph,
             show_piece_map: p.show_piece_map,
             date_format: p.date_format,
+            row_click: p.row_click,
             notifications: p.notifications,
             player: p.player,
         }
@@ -229,6 +243,7 @@ impl From<PreferencesIn> for Preferences {
             show_speed_graph: c.show_speed_graph,
             show_piece_map: c.show_piece_map,
             date_format: c.date_format,
+            row_click: c.row_click,
             notifications: c.notifications,
             player: c.player,
         }
@@ -247,6 +262,7 @@ impl Default for Preferences {
             show_speed_graph: true,
             show_piece_map: true,
             date_format: DateFormat::Relative,
+            row_click: RowClick::Pane,
             notifications: Notifications::default(),
             player: String::new(),
         }

@@ -2,6 +2,9 @@
 //! one already listening on the configured port), shows its web UI in a window
 //! and lives in the tray.
 
+#[cfg(target_os = "macos")]
+mod menu;
+mod open;
 mod watch;
 
 use std::net::{IpAddr, Ipv4Addr};
@@ -10,11 +13,13 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::tray::TrayIconBuilder;
+use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_opener::OpenerExt;
+use tauri_plugin_window_state::StateFlags;
 use torrentx_server::config::Config;
 use torrentx_server::{ServerHandle, ServerOptions, StartError};
 
@@ -25,6 +30,48 @@ struct Server(Mutex<Option<ServerHandle>>);
 
 /// Base URL of the server's web UI, e.g. `http://127.0.0.1:9977/`.
 struct UiUrl(String);
+
+/// Scripts for the page (menu commands, opened files), held until it has loaded.
+#[derive(Default)]
+struct Page(Mutex<PageState>);
+
+#[derive(Default)]
+struct PageState {
+    loaded: bool,
+    pending: Vec<String>,
+}
+
+/// Runs `script` in the page now, or once it has loaded.
+fn call_page(app: &AppHandle, script: &str) {
+    let state = app.state::<Page>();
+    let mut page = state.0.lock().unwrap();
+    match app.get_webview_window(WINDOW) {
+        Some(w) if page.loaded => {
+            let _ = w.eval(script);
+        }
+        _ => page.pending.push(script.to_string()),
+    }
+}
+
+fn page_loaded(app: &AppHandle, loaded: bool) {
+    let state = app.state::<Page>();
+    let mut page = state.0.lock().unwrap();
+    page.loaded = loaded;
+    if !loaded {
+        return;
+    }
+    if page.pending.is_empty() {
+        return;
+    }
+    if let Some(w) = app.get_webview_window(WINDOW) {
+        for script in page.pending.drain(..) {
+            let _ = w.eval(&script);
+        }
+    }
+    // Something was waiting (a file opened at launch): show it even when "start minimized" is on.
+    drop(page);
+    show_window(app);
+}
 
 enum Probe {
     TorrentX,
@@ -145,7 +192,8 @@ fn open_window(app: &AppHandle, url: &str, visible: bool) -> tauri::Result<()> {
                 }
                 tauri::webview::NewWindowResponse::Deny
             }
-        });
+        })
+        .on_page_load(|w, payload| page_loaded(w.app_handle(), payload.event() == PageLoadEvent::Finished));
     #[cfg(target_os = "macos")]
     let builder = builder
         .title_bar_style(tauri::TitleBarStyle::Overlay)
@@ -167,6 +215,7 @@ fn show_window(app: &AppHandle) {
     }
 }
 
+#[cfg(not(target_os = "macos"))]
 fn toggle_window(app: &AppHandle) {
     if let Some(w) = app.get_webview_window(WINDOW) {
         if w.is_visible().unwrap_or(false) {
@@ -227,10 +276,9 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let sep = PredefinedMenuItem::separator(app)?;
     let menu = Menu::with_items(app, &[&show, &browser, &sep, &quit_item])?;
 
-    let mut tray = TrayIconBuilder::with_id("main")
+    let tray = TrayIconBuilder::with_id("main")
         .tooltip("TorrentX")
         .menu(&menu)
-        .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "show" => show_window(app),
             "browser" => {
@@ -239,8 +287,21 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             }
             "quit" => quit(app),
             _ => {}
-        })
+        });
+    // macOS: a template image drawn in the menu bar's own colour; a click opens the menu (HIG menu bar extra).
+    #[cfg(target_os = "macos")]
+    let tray = tray
+        .icon(tauri::image::Image::from_bytes(include_bytes!(
+            "../icons/tray-template@2x.png"
+        ))?)
+        .icon_as_template(true)
+        .show_menu_on_left_click(true);
+    // Windows / Linux: a click toggles the window, the menu is on the right button.
+    #[cfg(not(target_os = "macos"))]
+    let mut tray = tray
+        .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, event| {
+            use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
                 button_state: MouseButtonState::Up,
@@ -250,6 +311,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
                 toggle_window(tray.app_handle());
             }
         });
+    #[cfg(not(target_os = "macos"))]
     if let Some(icon) = app.default_window_icon() {
         tray = tray.icon(icon.clone());
     }
@@ -287,23 +349,50 @@ pub fn run() {
 
     let app = tauri::Builder::default()
         // Must be registered first: a second launch just focuses the running one.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            show_window(app)
+        .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            show_window(app);
+            // Windows / Linux: a file or magnet link opened while running arrives as a second launch.
+            open::open_all(app, args.into_iter().skip(1), Some(Path::new(&cwd)));
         }))
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
+        // Size, position, zoom and full screen come back on launch; visibility follows "start minimized".
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(StateFlags::all() - StateFlags::VISIBLE)
+                .build(),
+        )
         .manage(Server(Mutex::new(None)))
+        .manage(Page::default())
         .setup(|app| {
+            // Windows / Linux: a file or magnet link that started TorrentX (macOS sends `RunEvent::Opened`).
+            #[cfg(not(target_os = "macos"))]
+            open::open_all(app.handle(), std::env::args().skip(1), None);
+            // AppImage and dev builds have no installer to register `magnet:`.
+            #[cfg(target_os = "linux")]
+            {
+                use tauri_plugin_deep_link::DeepLinkExt as _;
+                if let Err(e) = app.deep_link().register_all() {
+                    tracing::warn!("cannot register the magnet: handler: {e}");
+                }
+            }
+            #[cfg(target_os = "macos")]
+            app.manage(menu::MenuLanguage(Mutex::new(None)));
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 let config_path = torrentx_server::config::default_config_path();
                 match connect(&handle, &config_path).await {
                     Ok((base, window_url)) => {
                         handle.manage(UiUrl(base));
-                        let visible = !Config::load_or_create(&config_path)
-                            .is_ok_and(|c| c.preferences.start_minimized);
+                        let prefs = Config::load_or_create(&config_path)
+                            .map(|c| c.preferences)
+                            .unwrap_or_default();
+                        #[cfg(target_os = "macos")]
+                        menu::apply(&handle, prefs.language);
+                        let visible = !prefs.start_minimized;
                         let ready = build_tray(&handle)
                             .and_then(|_| open_window(&handle, &window_url, visible));
                         if let Err(e) = ready {
@@ -319,6 +408,10 @@ pub fn run() {
             });
             Ok(())
         })
+        .on_menu_event(|_app, _event| {
+            #[cfg(target_os = "macos")]
+            menu::on_event(_app, _event.id.as_ref());
+        })
         .on_window_event(|window, event| {
             // Closing the window keeps TorrentX running in the tray.
             if let WindowEvent::CloseRequested { api, .. } = event {
@@ -330,6 +423,12 @@ pub fn run() {
         .expect("error while building TorrentX");
 
     app.run(|app, event| {
+        // macOS: files and magnet links opened with TorrentX, at launch or while running.
+        #[cfg(target_os = "macos")]
+        if let RunEvent::Opened { urls } = &event {
+            open::open_all(app, urls.iter().map(|u| u.to_string()), None);
+            return;
+        }
         // A click on the Dock icon: the window is only hidden when closed, so bring it back.
         #[cfg(target_os = "macos")]
         if let RunEvent::Reopen { .. } = event {

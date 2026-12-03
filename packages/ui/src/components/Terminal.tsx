@@ -46,7 +46,7 @@ export function Terminal({ onClose, onChanged }: { onClose: () => void; onChange
           <X size={16} />
         </button>
       </div>
-      <div className="text-ui-accent space-y-1">
+      <div data-selectable className="text-ui-accent space-y-1">
         {history.map((line, index) => (
           <div
             key={index}

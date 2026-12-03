@@ -10,7 +10,7 @@
           "packages/ui/src/components/detail/DetailPage.tsx"
         ],
         "createdAt": "2026-11-28T14:21:56.468Z",
-        "reason": "agent triage: border-b-2 underline on a rounded-t section tab, standard tab pattern, not a side-accent card"
+        "reason": "Claude triage: section tabs use rounded-t with a border-b-2 active underline (standard tab indicator); rounding and border are on opposite edges, so no clash"
       },
       {
         "rule": "border-accent-on-rounded",

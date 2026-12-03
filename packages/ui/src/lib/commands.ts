@@ -36,7 +36,7 @@ const def = (id: string, group: Group, scope: Scope, icon: string, keys: string[
 
 export const COMMANDS: CommandDef[] = [
   // One surface: Spotlight, the command palette (`>`) and New tab are the same panel.
-  def("palette.open", "palette", "global", "Search", ["Mod+T", "Mod+P"], { hidden: true }),
+  def("palette.open", "palette", "global", "Search", ["Mod+T", "pc:Mod+P"], { hidden: true }),
   def("palette.commands", "palette", "global", "ChevronRight", [], { hidden: true }),
   def("sheet.open", "palette", "global", "Keyboard", ["Mod+K"]),
   def("torrent.add", "palette", "global", "FilePlus", ["Mod+O"]),
@@ -49,7 +49,7 @@ export const COMMANDS: CommandDef[] = [
   def("tab.rename", "tabs", "tab", "Pencil", ["F2"]),
   def("tab.moveUp", "tabs", "tab", "ArrowUp", ["Mod+Ctrl+ArrowUp"]),
   def("tab.moveDown", "tabs", "tab", "ArrowDown", ["Mod+Ctrl+ArrowDown"]),
-  def("sidebar.toggle", "tabs", "global", "PanelLeft", ["Mod+B"]),
+  def("sidebar.toggle", "tabs", "global", "PanelLeft", ["Mod+B", "mac:Ctrl+Mod+S"]),
 
   def("filterBar.toggle", "lens", "global", "ListFilter", ["Mod+Shift+F"]),
   def("filter.focus", "lens", "tab", "Search", ["Mod+F"]),
@@ -65,7 +65,7 @@ export const COMMANDS: CommandDef[] = [
   def("list.extendDown", "list", "tab", "ArrowDown", ["Shift+ArrowDown"], { local: true, hidden: true }),
   def("list.extendUp", "list", "tab", "ArrowUp", ["Shift+ArrowUp"], { local: true, hidden: true }),
   def("list.selectAll", "list", "tab", "ListChecks", ["Mod+A"], { textEditing: true }),
-  def("list.open", "list", "selection", "PanelBottomOpen", ["Enter"], { local: true }),
+  def("list.open", "list", "selection", "PanelBottomOpen", ["Enter", "mac:Mod+I"], { local: true }),
   def("sel.pause", "list", "selection", "Pause", ["Space"], { local: true }),
   def("sel.resume", "list", "selection", "Play"),
   def("tab.pauseAll", "list", "tab", "Pause", ["Mod+Shift+P"]),

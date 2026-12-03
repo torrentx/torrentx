@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { windowStyle } from "./window.ts";
+import { shellSource, windowStyle } from "./window.ts";
 
 test("windowStyle picks the button style from the user agent", () => {
   assert.equal(windowStyle("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)"), "mac");
@@ -8,4 +8,14 @@ test("windowStyle picks the button style from the user agent", () => {
   assert.equal(windowStyle("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko)"), "linux");
   assert.equal(windowStyle("Mozilla/5.0 (X11; FreeBSD amd64)"), "linux");
   assert.equal(windowStyle(""), "linux");
+});
+
+test("shellSource turns a shell request into an add-flow source", async () => {
+  assert.deepEqual(shellSource({ magnet: "magnet:?xt=urn:btih:ab" }), { kind: "uri", uri: "magnet:?xt=urn:btih:ab" });
+  const bytes = [100, 56, 58, 0, 255, 101];
+  const source = shellSource({ name: "ubuntu.torrent", base64: Buffer.from(bytes).toString("base64") });
+  assert.equal(source.kind, "file");
+  if (source.kind !== "file") return;
+  assert.equal(source.file.name, "ubuntu.torrent");
+  assert.deepEqual([...new Uint8Array(await source.file.arrayBuffer())], bytes);
 });

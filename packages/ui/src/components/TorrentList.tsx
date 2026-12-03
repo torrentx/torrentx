@@ -296,8 +296,8 @@ export function TorrentList(props: TorrentListProps) {
                 }}
                 className="group/grip absolute -right-[10px] top-[-9px] bottom-[-9px] z-10 flex w-[10px] cursor-col-resize justify-center"
               >
-                {/* Always drawn so the borders are findable; brighter over the header, accent under the pointer. */}
-                <span className="my-[6px] w-px rounded-full bg-ui-border-strong group-hover/head:bg-ui-text-3 group-hover/grip:w-[3px] group-hover/grip:bg-ui-accent group-active/grip:bg-ui-accent" />
+                {/* Always drawn so the borders are findable; brighter under the pointer, accent while dragging. */}
+                <span className="my-[6px] w-px rounded-full bg-ui-border-strong group-hover/grip:w-[2px] group-hover/grip:bg-ui-text-3 group-active/grip:bg-ui-accent" />
               </span>
           </button>
         ))}

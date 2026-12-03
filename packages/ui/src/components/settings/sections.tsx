@@ -1,7 +1,7 @@
 // Every settings section except Network, all built from the same Row pattern.
 import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
-import { api, type Accent, type DateFormat, type EngineKind, type Language, type Mode, type Priority, type TransmissionSettings } from "@torrentx/api-client";
+import { api, type Accent, type DateFormat, type EngineKind, type RowClick, type Language, type Mode, type Priority, type TransmissionSettings } from "@torrentx/api-client";
 import { useUi } from "../../lib/context";
 import { isLoopback, isNewer } from "../../lib/format";
 import { LANGUAGES } from "../../lib/i18n";
@@ -409,6 +409,15 @@ export function AppearanceSection({ store, row }: SectionProps) {
             value={v("preferences.dateFormat")}
             onChange={(next) => store.change("preferences.dateFormat", next)}
             options={(["relative", "absolute", "iso"] as const).map((value) => ({ value, label: t(`set.dateFormat.${value}`) }))}
+          />
+        </Row>
+        <Row {...row("rowClick", "preferences.rowClick")}>
+          <Select<RowClick>
+            label={t("set.rowClick")}
+            width="w-[220px]"
+            value={v("preferences.rowClick")}
+            onChange={(next) => store.change("preferences.rowClick", next)}
+            options={(["pane", "page"] as const).map((value) => ({ value, label: t(`set.rowClick.${value}`) }))}
           />
         </Row>
       </Group>

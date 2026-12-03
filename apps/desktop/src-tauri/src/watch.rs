@@ -61,7 +61,11 @@ pub fn follow_server(app: AppHandle, info: ServerInfo) {
             };
             let prefs = info.preferences().await;
             match event {
-                ServerEvent::SettingsChanged => apply_autostart(&app, &prefs),
+                ServerEvent::SettingsChanged => {
+                    apply_autostart(&app, &prefs);
+                    #[cfg(target_os = "macos")]
+                    crate::menu::apply(&app, prefs.language);
+                }
                 e => notify(&app, &prefs, &e),
             }
         }
@@ -83,6 +87,8 @@ pub fn follow_remote(app: AppHandle, config_path: PathBuf, base: String) {
                 if let Ok(c) = Config::load_or_create(&config_path) {
                     prefs = c.preferences;
                     apply_autostart(&app, &prefs);
+                    #[cfg(target_os = "macos")]
+                    crate::menu::apply(&app, prefs.language);
                 }
             }
             let list = client

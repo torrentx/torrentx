@@ -42,7 +42,7 @@ export function Row({ id, title, desc, unsupported, status, focused, muted, chil
       className={`flex w-full items-center gap-[16px] border-b border-ui-border px-[16px] py-[9px] last:border-b-0 ${focused ? "bg-ui-accent-soft" : ""} transition-colors`}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-        <span className={`text-[12.5px] font-medium ${dim ? "text-ui-text-3" : "text-ui-text"}`}>{title ?? t(`set.${id}`)}</span>
+        <span className={`text-[13px] font-medium ${dim ? "text-ui-text-3" : "text-ui-text"}`}>{title ?? t(`set.${id}`)}</span>
         <span className="text-[11px] leading-[17px] text-ui-text-3">{desc ?? t(`set.${id}.desc`)}</span>
         {status?.state === "error" && (
           <span role="alert" className="break-all text-[11px] text-ui-red">

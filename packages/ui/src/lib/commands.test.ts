@@ -83,7 +83,23 @@ test("browser-reserved bindings fall back", () => {
   assert.deepEqual(usableKeys(tabNew.keys, false), ["Alt+Shift+T"]);
   const browser = { mac: true, desktop: false };
   assert.equal(commandFor(key("KeyT", "t", { metaKey: true }), COMMANDS, browser), null);
-  assert.equal(commandFor(key("KeyP", "p", { metaKey: true }), COMMANDS, browser)?.def.id, "palette.open");
+  assert.equal(commandFor(key("KeyP", "p", { metaKey: true }), COMMANDS, browser), null, "⌘P is Print on macOS");
+  assert.equal(commandFor(key("KeyP", "p", { ctrlKey: true }), COMMANDS, { mac: false, desktop: false })?.def.id, "palette.open");
+});
+
+test("macOS conventions: ⌘T palette, ⌘I get info, ⌃⌘S sidebar; other platforms unchanged", () => {
+  const mac = { mac: true, desktop: true };
+  const pc = { mac: false, desktop: true };
+  assert.equal(commandFor(key("KeyT", "t", { metaKey: true }), COMMANDS, mac)?.def.id, "palette.open");
+  assert.equal(commandFor(key("KeyP", "p", { metaKey: true }), COMMANDS, mac), null);
+  assert.equal(commandFor(key("KeyP", "p", { ctrlKey: true }), COMMANDS, pc)?.def.id, "palette.open");
+  assert.equal(commandFor(key("KeyT", "t", { ctrlKey: true }), COMMANDS, pc)?.def.id, "palette.open");
+  assert.equal(commandFor(key("KeyI", "i", { metaKey: true }), COMMANDS, mac)?.def.id, "list.open");
+  assert.equal(commandFor(key("KeyI", "i", { ctrlKey: true }), COMMANDS, pc), null);
+  assert.equal(commandFor(key("KeyS", "s", { metaKey: true, ctrlKey: true }), COMMANDS, mac)?.def.id, "sidebar.toggle");
+  assert.equal(commandFor(key("KeyB", "b", { metaKey: true }), COMMANDS, mac)?.def.id, "sidebar.toggle");
+  assert.equal(commandFor(key("KeyB", "b", { ctrlKey: true }), COMMANDS, pc)?.def.id, "sidebar.toggle");
+  assert.equal(commandFor(key("KeyS", "s", { ctrlKey: true }), COMMANDS, pc)?.def.id, "tab.save");
 });
 
 test("typing guard: no shortcut fires from a text field unless it has a modifier", () => {

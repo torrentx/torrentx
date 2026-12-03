@@ -27,6 +27,7 @@ export const DEFAULT_PREFS: Preferences = {
   showSpeedGraph: true,
   showPieceMap: true,
   dateFormat: "relative",
+  rowClick: "pane",
   notifications: { enabled: false, onComplete: true, onAdd: false, sound: false },
   player: "",
 };

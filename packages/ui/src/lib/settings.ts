@@ -126,7 +126,7 @@ export const ROWS: RowDef[] = [
   ...rows("tabs", ["grammar", "savedTabs"]),
   ...rows("security", ["bind", "serverPort", "allowedHosts", "authEnabled", "authUsername", "authPassword"]),
   ...rows("notifications", ["notifyEnabled", "notifyComplete", "notifyAdd", "notifySound"]),
-  ...rows("appearance", ["mode", "accent", "speedGraph", "pieceMap", "dateFormat", "coverLookup", "coverApiKey"]),
+  ...rows("appearance", ["mode", "accent", "speedGraph", "pieceMap", "dateFormat", "rowClick", "coverLookup", "coverApiKey"]),
   ...rows("about", ["version", "checkNow"]),
 ];
 

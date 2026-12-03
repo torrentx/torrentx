@@ -3,7 +3,7 @@ import { Trash2 } from "lucide-react";
 import { api, type Torrent } from "@torrentx/api-client";
 import { useUi } from "../lib/context";
 import { bytes } from "../lib/format";
-import { Modal, buttonClass, dangerButtonClass } from "./Modal";
+import { Modal, buttonClass, dangerButtonClass, primaryButtonClass } from "./Modal";
 
 /** What "Undo" needs to add a torrent back where it was (only when its data was kept). */
 export interface Restorable {
@@ -29,6 +29,7 @@ export function RemoveDialog({ torrents, deleteData: initial = false, onClose, o
   const [error, setError] = useState<string | null>(null);
 
   const remove = async () => {
+    if (busy) return;
     setBusy(true);
     // Magnets must be read before removal; a torrent without one simply can't be undone.
     const uris = deleteData ? [] : await Promise.all(torrents.map((x) => api.magnet(x.id).catch(() => null)));
@@ -58,30 +59,33 @@ export function RemoveDialog({ torrents, deleteData: initial = false, onClose, o
         </>
       }
       onClose={onClose}
+      confirm
+      // Return removes only when the files are kept; with "delete files" on, no button is the default.
+      onReturn={deleteData ? undefined : () => void remove()}
       footer={
         <>
-          <button className={buttonClass} onClick={onClose} data-autofocus>
+          <button className={buttonClass} onClick={onClose} data-autofocus={initial || undefined}>
             {t("common.cancel")}
           </button>
-          <button className={dangerButtonClass} onClick={remove} disabled={busy}>
+          <button className={deleteData ? dangerButtonClass : primaryButtonClass} onClick={remove} disabled={busy} data-autofocus={!initial || undefined}>
             {deleteData ? t("remove.confirmErase") : t("remove.confirm")}
           </button>
         </>
       }
     >
-      <ul className="mb-4 max-h-40 overflow-y-auto text-sm text-ui-text">
+      <ul data-selectable className="mb-4 max-h-40 overflow-y-auto text-ui-text">
         {torrents.map((torrent) => (
           <li key={torrent.id} className="break-all">
             {torrent.name}
           </li>
         ))}
       </ul>
-      <label className={`flex cursor-pointer items-center gap-2 text-sm ${deleteData ? "text-ui-red" : "text-ui-text-2"}`}>
+      <label className={`flex cursor-pointer items-center gap-2 ${deleteData ? "text-ui-red" : "text-ui-text-2"}`}>
         <input type="checkbox" className="accent-ui-red" checked={deleteData} onChange={(e) => setDeleteData(e.target.checked)} />
         {t("remove.alsoData")}
       </label>
       {deleteData && (
-        <div className="mt-2 rounded-md border border-ui-red/40 bg-ui-red-soft px-3 py-2 text-xs text-ui-red">
+        <div className="mt-2 rounded-md border border-ui-red/40 bg-ui-red-soft px-3 py-2 text-ui-red">
           <p>{t("remove.warning", { size: bytes(wanted) })}</p>
           <ul className="mt-1 max-h-24 overflow-y-auto font-code text-[11px]">
             {torrents.map((torrent) => (

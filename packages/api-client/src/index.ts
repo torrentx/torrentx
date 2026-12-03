@@ -222,6 +222,8 @@ export interface Appearance {
   accent: Accent;
 }
 export type DateFormat = "relative" | "absolute" | "iso";
+/** What a plain click on a torrent row opens: the pane under the list or the torrent page. */
+export type RowClick = "pane" | "page";
 export type ProxyKind = "none" | "http" | "socks4" | "socks5";
 
 export interface TransmissionSettings {
@@ -246,6 +248,7 @@ export interface Preferences {
   showSpeedGraph: boolean;
   showPieceMap: boolean;
   dateFormat: DateFormat;
+  rowClick: RowClick;
   notifications: { enabled: boolean; onComplete: boolean; onAdd: boolean; sound: boolean };
   /** Video player for Play: an app name (macOS) or command; empty = the first one found. */
   player: string;

@@ -95,10 +95,10 @@ export function Hero({ d, history, onAction, play, playHint }: HeroProps) {
           <Icon size={24} />
         </span>
         <div className="flex min-w-0 flex-1 basis-[220px] flex-col gap-[6px]">
-          <h2 className="truncate text-[18px] font-semibold text-ui-text" title={d.name}>
+          <h2 data-selectable className="truncate text-[18px] font-semibold text-ui-text" title={d.name}>
             {d.name}
           </h2>
-          <div className="flex flex-wrap items-center gap-[9px] font-code text-[10px] text-ui-text-3">
+          <div data-selectable className="flex flex-wrap items-center gap-[9px] font-code text-[10px] text-ui-text-3">
             <span className={`flex items-center gap-[5px] rounded-[6px] px-[8px] py-[3px] transition-colors duration-300 ${style.badge}`}>
               <span className={`h-[6px] w-[6px] rounded-full ${style.dot}`} /> {t(`state.${state}`)}
             </span>

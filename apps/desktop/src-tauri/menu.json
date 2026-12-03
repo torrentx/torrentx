@@ -1,0 +1,115 @@
+{
+  "$comment": "macOS menu bar. `command`: a registry id from packages/ui/src/lib/commands.ts, labelled by its `cmd.<id>` string; `accelerator`: that command's macOS key (checked by packages/ui/src/lib/menu.test.ts). `predefined`: an AppKit item. `shell`: handled by the desktop shell. `-`: separator. Titles are i18n keys.",
+  "menus": [
+    {
+      "title": "TorrentX",
+      "items": [
+        { "predefined": "about" },
+        "-",
+        { "command": "settings.open", "accelerator": "Mod+," },
+        "-",
+        { "predefined": "services" },
+        "-",
+        { "predefined": "hide" },
+        { "predefined": "hideOthers" },
+        { "predefined": "showAll" },
+        "-",
+        { "command": "auth.logout" },
+        { "predefined": "quit" }
+      ]
+    },
+    {
+      "title": "menu.file",
+      "items": [
+        { "command": "torrent.add", "accelerator": "Mod+O" },
+        { "command": "tab.new", "accelerator": "Mod+Shift+T" },
+        { "command": "tab.save", "accelerator": "Mod+S" },
+        { "command": "tab.rename" },
+        "-",
+        { "command": "sel.torrentFile" },
+        { "command": "sel.magnet" },
+        { "command": "sel.copyHash" },
+        { "command": "sel.reveal" }
+      ]
+    },
+    {
+      "title": "menu.edit",
+      "items": [
+        { "predefined": "undo" },
+        { "predefined": "redo" },
+        "-",
+        { "predefined": "cut" },
+        { "predefined": "copy" },
+        { "predefined": "paste" },
+        { "predefined": "selectAll" },
+        "-",
+        { "command": "lens.undo" },
+        { "command": "list.selectAll" },
+        "-",
+        { "command": "filter.focus", "accelerator": "Mod+F" },
+        { "command": "builder.open", "accelerator": "Alt+F" },
+        { "command": "lens.clear", "accelerator": "Mod+Shift+K" },
+        { "command": "filterBar.toggle", "accelerator": "Mod+Shift+F" }
+      ]
+    },
+    {
+      "title": "menu.view",
+      "items": [
+        { "command": "sidebar.toggle", "accelerator": "Mod+B" },
+        { "command": "terminal.toggle", "accelerator": "Ctrl+`" },
+        { "command": "density.toggle" },
+        { "command": "columns.edit" },
+        "-",
+        { "command": "tab.next", "accelerator": "Ctrl+Tab" },
+        { "command": "tab.prev", "accelerator": "Ctrl+Shift+Tab" },
+        { "command": "tab.moveUp", "accelerator": "Mod+Ctrl+ArrowUp" },
+        { "command": "tab.moveDown", "accelerator": "Mod+Ctrl+ArrowDown" },
+        "-",
+        { "command": "nav.back", "accelerator": "Mod+[" },
+        { "command": "nav.forward", "accelerator": "Mod+]" },
+        "-",
+        { "predefined": "fullscreen" }
+      ]
+    },
+    {
+      "title": "menu.torrent",
+      "items": [
+        { "command": "list.open" },
+        { "command": "sel.pause" },
+        { "command": "sel.resume" },
+        "-",
+        { "command": "sel.tags", "accelerator": "Mod+L" },
+        { "command": "sel.rename" },
+        { "command": "sel.relocate" },
+        { "command": "sel.verify" },
+        { "command": "sel.reannounce" },
+        { "command": "sel.removeCover" },
+        "-",
+        { "command": "tab.pauseAll", "accelerator": "Mod+Shift+P" },
+        { "command": "tab.resumeAll", "accelerator": "Mod+Shift+R" },
+        { "command": "all.pause", "accelerator": "Mod+Alt+P" },
+        { "command": "all.resume", "accelerator": "Mod+Alt+R" },
+        "-",
+        { "command": "sel.remove" },
+        { "command": "sel.erase" }
+      ]
+    },
+    {
+      "title": "menu.window",
+      "items": [
+        { "predefined": "minimize" },
+        { "predefined": "zoom" },
+        { "predefined": "closeWindow" },
+        "-",
+        { "predefined": "bringAllToFront" }
+      ]
+    },
+    {
+      "title": "menu.help",
+      "items": [
+        { "command": "sheet.open", "accelerator": "Mod+K" },
+        { "shell": "releaseNotes", "label": "menu.releaseNotes" }
+      ]
+    }
+  ]
+}

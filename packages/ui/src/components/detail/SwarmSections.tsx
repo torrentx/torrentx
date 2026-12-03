@@ -87,7 +87,7 @@ export function PeersSection({ d, query, onQuery, peers, error }: Omit<SectionPr
           <SectionEmpty>{rows.length === 0 ? t(d.status === "paused" ? "detail.empty.peersPaused" : "detail.empty.peers") : t("detail.empty.lens")}</SectionEmpty>
         ) : (
           shown.map((p) => (
-            <div key={p.address} className={`flex items-center gap-[10px] rounded-[8px] px-[8px] ${compact ? "py-[2px]" : "py-[7px]"} font-code text-[11px] hover:bg-ui-surface-2`}>
+            <div key={p.address} data-selectable className={`flex items-center gap-[10px] rounded-[8px] px-[8px] ${compact ? "py-[2px]" : "py-[7px]"} font-code text-[11px] hover:bg-ui-surface-2`}>
               <span className="w-[170px] shrink-0 truncate text-ui-text" title={p.address}>
                 {p.address}
               </span>
@@ -224,7 +224,7 @@ export function TrackersSection({ d, query, onQuery, onError, onReload }: Sectio
           return (
             <div key={`${r.kind}:${r.url}`} className={`flex flex-col rounded-[8px] px-[8px] ${compact ? "py-[2px]" : "py-[7px]"} hover:bg-ui-surface-2`}>
               <div className="flex items-center gap-[10px] font-code text-[11px]">
-                <span className={`min-w-0 flex-1 truncate ${pseudo ? "text-ui-text-2" : "text-ui-text"}`} title={r.url}>
+                <span data-selectable className={`min-w-0 flex-1 truncate ${pseudo ? "text-ui-text-2" : "text-ui-text"}`} title={r.url}>
                   {r.url}
                 </span>
                 <span className="w-[44px] shrink-0 text-right text-ui-text-2">{r.tier === null ? dash : r.tier}</span>

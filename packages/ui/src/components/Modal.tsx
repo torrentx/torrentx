@@ -9,6 +9,10 @@ interface ModalProps {
   children: ReactNode;
   footer?: ReactNode;
   width?: string;
+  /** A confirmation (Cancel + one action): no ✕; Esc and Cancel close it. */
+  confirm?: boolean;
+  /** Return outside a button runs this (the default action); leave unset when no button is the default. */
+  onReturn?: () => void;
 }
 
 
@@ -16,7 +20,7 @@ interface ModalProps {
  * A modal dialog: focus moves in on open (to `[data-autofocus]`, else the first control, unless a child already
  * took it with `autoFocus`), Tab stays inside, Esc closes, and focus returns to where it was on close.
  */
-export function Modal({ title, onClose, children, footer, width = "max-w-lg" }: ModalProps) {
+export function Modal({ title, onClose, children, footer, width = "max-w-lg", confirm = false, onReturn }: ModalProps) {
   const { t } = useUi();
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -27,6 +31,12 @@ export function Modal({ title, onClose, children, footer, width = "max-w-lg" }: 
       e.stopPropagation();
       e.preventDefault();
       onClose();
+      return;
+    }
+    // A focused button handles Return itself; a text area keeps its newline.
+    if (e.key === "Enter" && onReturn && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLTextAreaElement)) {
+      e.preventDefault();
+      onReturn();
       return;
     }
     trapTab(e);
@@ -44,7 +54,7 @@ export function Modal({ title, onClose, children, footer, width = "max-w-lg" }: 
       >
         <div className="flex justify-between items-center p-4 border-b border-ui-border">
           <h2 id={titleId} className="text-ui-text font-semibold flex items-center">{title}</h2>
-          {onClose && (
+          {onClose && !confirm && (
             <button
               onClick={onClose}
               aria-label={t("common.close")}
@@ -54,7 +64,7 @@ export function Modal({ title, onClose, children, footer, width = "max-w-lg" }: 
             </button>
           )}
         </div>
-        <div className="flex-1 p-4 overflow-y-auto">{children}</div>
+        <div className="flex-1 p-4 overflow-y-auto text-[13px]">{children}</div>
         {footer && (
           <div className="border-t border-ui-border p-4 bg-ui-bg/30 flex items-center justify-end gap-3">
             {footer}

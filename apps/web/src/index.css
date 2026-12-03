@@ -37,6 +37,36 @@ html[data-desktop][data-maximized] #root {
   border-radius: 0;
 }
 
+/* Desktop window: a window, not a page. Chrome is not selectable text and shows the arrow; names, hashes, paths,
+   figures and terminal output (`data-selectable`) and text fields stay selectable. Nothing scrolls the whole page. */
+html[data-desktop] {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+  overscroll-behavior: none;
+}
+html[data-desktop] body {
+  overscroll-behavior: none;
+}
+html[data-desktop] :is(input, textarea, [contenteditable="true"], [data-selectable], [data-selectable] *) {
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: auto;
+}
+html[data-desktop] :is(button, [role="button"]):not([class*="cursor-"]) {
+  cursor: default;
+}
+
+/* Reduce Transparency (system setting): blurred backdrops become an opaque surface. */
+@media (prefers-reduced-transparency: reduce) {
+  .backdrop-blur-sm,
+  .backdrop-blur-\[7px\] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: rgb(var(--ui-bg));
+  }
+}
+
 /* Page transitions (lib/route.ts): the main column slides in from the side it was entered from; the sidebar and
    the rest of the window (the root group) swap without moving. */
 ::view-transition-group(root),
@@ -82,8 +112,20 @@ html[data-nav="back"]::view-transition-new(tx-main) {
     clip-path: inset(16px 0 0 0);
   }
 }
+/* The torrent pane grows from the list's bottom edge: the list shrinks with it instead of jumping. */
+.animate-pane-open {
+  animation: tx-pane-open 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes tx-pane-open {
+  from {
+    height: 0;
+    min-height: 0;
+    opacity: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .animate-panel-up {
+  .animate-panel-up,
+  .animate-pane-open {
     animation-name: tx-fade-only;
   }
 }

@@ -77,7 +77,7 @@ openspec/                   specs and change proposals
   Moving between the list, a torrent and settings runs as a view transition (`withTransition`; the main column is
   `tx-main`, keyframes in `apps/web/src/index.css`); tabs and sections swap at once. The sidebar stays mounted and its
   column width animates; the terminal rises in (`animate-panel-up`). All of it is skipped under reduced motion.
-- **Detail pane and page** (`components/detail/`): a plain click or Enter shows the cursor row in the pane under the list
+- **Detail pane and page** (`components/detail/`): a plain click or Enter shows the cursor row in the pane under the list (or its page with `preferences.rowClick: "page"`)
   (`DetailPane`, `DetailPage` with a `toolbar`; section in memory, height in localStorage `tx.paneHeight`, Esc closes);
   Enter on the torrent already in the pane, a double click or the pane's expand button opens the page (⌘-click / ⇧-click
   select). On the page the list and its filter bar stay mounted but hidden, so back / the breadcrumb return to the same
@@ -120,7 +120,19 @@ openspec/                   specs and change proposals
   password only (`username` optional); "remember" = 30 d persistent cookie, else 12 h browser-session cookie. 5 failures
   from one address → 60 s of 429 `locked_out` (`retryAfterSecs`) for login and Basic; valid cookies keep working.
   Lost password: `torrentx-server auth reset` (refuses a non-loopback bind without `--force`).
-- **Desktop**: macOS keeps the native frame with an overlaid, hidden title bar (`TitleBarStyle::Overlay`,
+- **Desktop**: the only Tauri calls from the page are window controls; the shell reaches the page the other way, with
+  `eval` on two globals `lib/window.ts` defines when `isTauri`: `window.__txCommand(id)` (runs a registry command) and
+  `window.__txOpen({magnet} | {name, base64})` (opens `AddFlow`; nothing is added before the user confirms). macOS menu bar:
+  `apps/desktop/src-tauri/menu.json` (command ids, accelerators, predefined items) built by `src/menu.rs` with labels from
+  the embedded i18n JSON, rebuilt on a language change; `lib/menu.test.ts` fails when a non-hidden registry command is missing
+  from it or an accelerator differs from the command's macOS key; `textEditing` / `local` commands get no accelerator. Open
+  with (`src/open.rs`): `.torrent` (`bundle.fileAssociations`, refused over 10 MiB) and `magnet:` (`tauri-plugin-deep-link`),
+  from `RunEvent::Opened` or a second launch's arguments, queued until the page has loaded. The macOS menu bar extra is a
+  template image (`icons/tray-template.png`) whose click opens its menu; Windows/Linux keep click-to-toggle.
+  `tauri-plugin-window-state` restores size and position (`start_minimized` still hides the window). In the desktop window
+  (`html[data-desktop]`, `apps/web/src/index.css`) chrome is not selectable and shows the arrow; content users copy
+  (names, hashes, paths, figures, terminal output) carries `data-selectable`; one `contextmenu` listener drops the web
+  view's page menu outside inputs and `[data-selectable]` (kept in dev). macOS keeps the native frame with an overlaid, hidden title bar (`TitleBarStyle::Overlay`,
   `traffic_light_position`), so the system draws the shadow, edge, corners and traffic lights; `WindowControlsSpace`
   leaves them room in the sidebar head, or the top bar while the sidebar is collapsed. Windows and Linux are frameless
   (`decorations(false)`): the window buttons (`WindowControls`, styled by `WINDOW_STYLE` from the user agent: Windows
@@ -162,7 +174,14 @@ TORRENTX_TEST_TRANSMISSION=http://127.0.0.1:9091/transmission/rpc \
 - Keep the terminal look: monospace for query text, ids, paths and figures; minimal shadows; dark and light parity.
 - UI state: local React hooks; polling via `usePoll` (pauses when the tab is hidden).
 - Filtering and ordering go through `@torrentx/query` only; a column header edits the `sort:` chip.
-- Lint before commits: `pnpm lint`.
+- Lint before commits: `pnpm lint` (also fails on `text-[Npx]` below 10 px). Dialog body copy and settings row labels
+  are 13 px.
+- macOS keys: never bind a system-reserved key (⌘P, ⌘H, ⌘M, ⌘Q, ⌘W, ⌘Space, ⌘Tab, ⌘`); use a `mac:` / `pc:` prefix
+  when platforms differ (the palette is ⌘T on macOS, Ctrl+P / Ctrl+T elsewhere).
+- English copy (`en.json`): title case for titles, buttons, tab labels, menu items and command titles; sentence case for
+  sentences, hints and messages; `…` (one character), and a trailing `…` on commands that ask for more input.
+- Confirmations use `Modal` with `confirm` (no ✕) and `onReturn` for the Return default; leave `onReturn` unset when the
+  action deletes files. `prefers-contrast: more` and `prefers-reduced-transparency` are handled in tokens / CSS only.
 - TS: double quotes, semicolons, named exports (`export function Foo`), component props as `interface FooProps`,
   event handlers `handleX`/`onX`. Types come from `@torrentx/api-client` — never redeclare model types in `packages/ui`.
 - UI strings go through `t()`; colors use theme tokens (`ui-*`, `packages/ui/src/theme.css`), never Tailwind palette
