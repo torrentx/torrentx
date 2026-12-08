@@ -5989,7 +5989,7 @@ checksum = "7d56353a2a665ad0f41a421187180aab746c8c325620617ad883a99a1cbe66d2"
 
 [[package]]
 name = "torrentx-core"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -5998,7 +5998,7 @@ dependencies = [
 
 [[package]]
 name = "torrentx-desktop"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "base64 0.22.1",
  "objc2",
@@ -6024,7 +6024,7 @@ dependencies = [
 
 [[package]]
 name = "torrentx-rqbit"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "librqbit",
  "tokio",
@@ -6033,7 +6033,7 @@ dependencies = [
 
 [[package]]
 name = "torrentx-server"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "argon2",
  "axum",
@@ -6063,7 +6063,7 @@ dependencies = [
 
 [[package]]
 name = "torrentx-transmission"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "base64 0.23.1",
  "reqwest",
