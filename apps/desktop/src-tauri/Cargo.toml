@@ -8,7 +8,8 @@ license.workspace = true
 [lib]
 # The `_lib` suffix avoids a name clash with the bin on Windows (cargo#8519).
 name = "torrentx_desktop_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+# No `staticlib`: only iOS needs it, and it wrote a ~450 MB archive on every debug build.
+crate-type = ["cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
