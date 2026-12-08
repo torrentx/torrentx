@@ -2,8 +2,8 @@
 //! one already listening on the configured port), shows its web UI in a window
 //! and lives in the tray.
 
-#[cfg(target_os = "macos")]
 mod icon;
+#[cfg(target_os = "macos")]
 mod menu;
 mod open;
 mod watch;
