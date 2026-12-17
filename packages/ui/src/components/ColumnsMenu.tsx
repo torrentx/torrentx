@@ -1,5 +1,6 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ChevronDown, ChevronUp, GripVertical, RotateCcw } from "lucide-react";
+import { usePointerDrag } from "../lib/usePointerDrag";
 import { useUi } from "../lib/context";
 import { COLUMN_ORDER, dropIndex, moveColumn, type Column, type ColumnWidths } from "../lib/columns";
 
@@ -25,32 +26,24 @@ export function ColumnsMenu({ order, onOrder, widths, onWidths, onClose }: Colum
     const i = items.findIndex((el) => y < el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2);
     return i === -1 ? items.length : i;
   };
+  const capture = usePointerDrag();
   const startDrag = (e: ReactPointerEvent<HTMLLIElement>, from: number) => {
-    if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
-    e.preventDefault();
-    const item = e.currentTarget;
-    item.setPointerCapture(e.pointerId);
-    let to = from;
-    setDrag({ from, to });
-    const move = (ev: PointerEvent) => {
-      to = indexAt(ev.clientY);
+    if ((e.target as Element).closest("button")) return;
+    capture(e, () => {
+      let to = from;
       setDrag({ from, to });
-    };
-    const up = () => {
-      item.removeEventListener("pointermove", move);
-      item.removeEventListener("pointerup", up);
-      item.removeEventListener("pointercancel", cancel);
-      setDrag(null);
-      const target = dropIndex(from, to);
-      if (target !== from) onOrder(moveColumn(order, from, target));
-    };
-    const cancel = () => {
-      to = from;
-      up();
-    };
-    item.addEventListener("pointermove", move);
-    item.addEventListener("pointerup", up);
-    item.addEventListener("pointercancel", cancel);
+      return {
+        move: (event) => {
+          to = indexAt(event.clientY);
+          setDrag({ from, to });
+        },
+        end: (committed) => {
+          setDrag(null);
+          const target = dropIndex(from, to);
+          if (committed && target !== from) onOrder(moveColumn(order, from, target));
+        },
+      };
+    });
   };
 
   return (

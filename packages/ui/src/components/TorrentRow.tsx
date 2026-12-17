@@ -29,8 +29,21 @@ interface TorrentProps {
 }
 
 const MAX_TAGS = 2;
-const tagClass = "rounded-[5px] border border-ui-border bg-ui-surface-2 px-[6px] py-[2px] font-code text-[10px] text-ui-text-2";
-const idle = <span className="text-ui-text-3">—</span>;
+const tagClass = "rounded-[6px] bg-ui-surface-2 px-[7px] py-[2px] text-[11px] text-ui-text-2";
+function rateCell(column: "down" | "up", value: number) {
+  return (
+    <div key={column} className={`${COLUMNS[column]} text-[12px] tabular-nums`}>
+      {value > 0 ? (
+        <span className="inline-flex items-center gap-[4px] align-middle">
+          {column === "down" ? <ArrowDown size={11} className="text-ui-green" /> : <ArrowUp size={11} className="text-ui-cyan" />}
+          <span className={column === "down" ? "text-ui-text" : "text-ui-text-2"}>{rate(value).trim()}</span>
+        </span>
+      ) : (
+        <span className="text-ui-text-3">—</span>
+      )}
+    </div>
+  );
+}
 
 export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleClick, onAction, onMenu, compact, samples, order, widths }: TorrentProps) {
   const { t } = useUi();
@@ -50,84 +63,58 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
         : isPaused
           ? t("row.paused")
           : null;
-  const meta = [torrent.tracker, reason ?? t("row.added", { when: age(torrent.addedAt) })].filter(Boolean).join(" · ");
+  const meta = reason ?? t("row.added", { when: age(torrent.addedAt) });
   const pct = torrent.progress * 100;
   const label = percent(torrent.progress);
-  const moving = (n: number) => n > 0;
 
   const cells: Record<Column, ReactElement<{ style?: CSSProperties }>> = {
     name: (
         <div key="name" className={`${COLUMNS.name} flex flex-col gap-[2px]`}>
-          <span className="truncate text-[13px] font-medium text-ui-text" title={torrent.name}>
+          <span className="truncate text-[13px] font-medium text-ui-text" title={torrent.name} dir="auto">
             {torrent.name}
           </span>
+          <span className="truncate text-[11px] text-ui-text-2 first-letter:uppercase [@container(min-width:640px)]:hidden">
+            {t(`state.${state}`)}
+            {torrent.downloadRate > 0 ? ` · ↓ ${rate(torrent.downloadRate).trim()}` : torrent.uploadRate > 0 && ` · ↑ ${rate(torrent.uploadRate).trim()}`}
+          </span>
           {!compact && (
-            <span className={`truncate font-code text-[10px] ${torrent.status === "error" ? "text-ui-red" : "text-ui-text-3"}`} title={meta}>
+            <span className={`hidden truncate text-[11px] [@container(min-width:640px)]:block [@container(min-width:1120px)]:first-letter:uppercase ${torrent.status === "error" ? "text-ui-red" : "text-ui-text-3"}`} title={meta}>
+              {torrent.tracker && <span className="[@container(min-width:1120px)]:hidden">{torrent.tracker} · </span>}
               {meta}
             </span>
           )}
         </div>
     ),
     size: (
-        <div key="size" className={`${COLUMNS.size} font-code text-[11px] text-ui-text-2`}>{bytes(torrent.size)}</div>
+        <div key="size" className={`${COLUMNS.size} text-[12px] tabular-nums text-ui-text-2`}>{bytes(torrent.size)}</div>
     ),
     progress: (
         <div key="progress" className={COLUMNS.progress}>
-          {/* The figure sits in the bar: track-coloured text over the track, and a copy clipped to the fill in the page colour. */}
-          <div className="relative h-[16px] w-full overflow-hidden rounded-[4px] bg-ui-surface-3 font-code text-[10px] leading-[16px]">
-            <div className={`absolute inset-y-0 left-0 transition-[width,background-color] duration-[1500ms] ease-linear motion-reduce:transition-none ${style.dot}`} style={{ width: `${pct}%` }} />
-            <span className="absolute inset-0 text-center text-ui-text transition-[clip-path] duration-[1500ms] ease-linear motion-reduce:transition-none" style={{ clipPath: `inset(0 0 0 ${pct}%)` }}>
-              {label}
-            </span>
-            <span
-              aria-hidden
-              className="absolute inset-0 text-center text-ui-bg transition-[clip-path] duration-[1500ms] ease-linear motion-reduce:transition-none"
-              style={{ clipPath: `inset(0 ${100 - pct}% 0 0)` }}
-            >
-              {label}
-            </span>
+          <div className="flex items-center gap-[8px]">
+            <div className="h-[5px] min-w-0 flex-1 overflow-hidden rounded-full bg-ui-surface-3">
+              <div className={`h-full rounded-full transition-[width,background-color] duration-[1500ms] ease-linear motion-reduce:transition-none ${style.dot}`} style={{ width: `${pct}%` }} />
+            </div>
+            <span className="w-[36px] shrink-0 text-right text-[11px] font-medium tabular-nums text-ui-text-2">{label}</span>
           </div>
         </div>
     ),
-    down: (
-        <div key="down" className={`${COLUMNS.down} flex items-center justify-end gap-[4px] font-code text-[11px]`}>
-          {moving(torrent.downloadRate) ? (
-            <>
-              <ArrowDown size={11} className="text-ui-green" />
-              <span className="text-ui-text">{rate(torrent.downloadRate).trim()}</span>
-            </>
-          ) : (
-            idle
-          )}
-        </div>
-    ),
-    up: (
-        <div key="up" className={`${COLUMNS.up} flex items-center justify-end gap-[4px] font-code text-[11px]`}>
-          {moving(torrent.uploadRate) ? (
-            <>
-              <ArrowUp size={11} className="text-ui-cyan" />
-              <span className="text-ui-text-2">{rate(torrent.uploadRate).trim()}</span>
-            </>
-          ) : (
-            idle
-          )}
-        </div>
-    ),
+    down: rateCell("down", torrent.downloadRate),
+    up: rateCell("up", torrent.uploadRate),
     peers: (
-        <div key="peers" className={`${COLUMNS.peers} font-code text-[11px] text-ui-text-2`}>{torrent.peers}</div>
+        <div key="peers" className={`${COLUMNS.peers} text-[12px] tabular-nums text-ui-text-2`}>{torrent.peers}</div>
     ),
     ratio: (
-        <div key="ratio" className={`${COLUMNS.ratio} font-code text-[11px] text-ui-text-2`}>{torrent.ratio == null ? "—" : torrent.ratio.toFixed(2)}</div>
+        <div key="ratio" className={`${COLUMNS.ratio} text-[12px] tabular-nums text-ui-text-2`}>{torrent.ratio == null ? "—" : torrent.ratio.toFixed(2)}</div>
     ),
     state: (
         <div key="state" className={COLUMNS.state}>
-          <span className={`inline-block rounded-[6px] px-[7px] py-[3px] font-code text-[10px] transition-colors duration-300 ${style.badge}`}>{t(`state.${state}`)}</span>
+          <span className={`block truncate text-[12px] font-medium first-letter:uppercase ${style.text}`} title={t(`state.${state}`)}>{t(`state.${state}`)}</span>
         </div>
     ),
     tags: (
         <div key="tags"
           data-tags-cell
-          className={`${COLUMNS.tags.replace("xl:block", "xl:flex")} group/tags cursor-pointer items-center gap-[4px] overflow-hidden whitespace-nowrap`}
+          className={`${COLUMNS.tags} group/tags cursor-pointer items-center gap-[4px] overflow-hidden whitespace-nowrap`}
           title={[torrent.category, ...torrent.tags].filter(Boolean).join(", ") || t("action.tags")}
           onClick={(e) => {
             e.stopPropagation();
@@ -153,7 +140,7 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
         </div>
     ),
     tracker: (
-        <div key="tracker" className={`${COLUMNS.tracker} truncate font-code text-[11px] text-ui-text-3`} title={torrent.tracker ?? undefined}>
+        <div key="tracker" className={`${COLUMNS.tracker} truncate text-[12px] tabular-nums text-ui-text-3`} title={torrent.tracker ?? undefined}>
           {torrent.tracker ?? "—"}
         </div>
     ),
@@ -166,7 +153,7 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
       data-row={torrent.id}
       role="option"
       aria-selected={isSelected}
-      className={`group relative isolate flex w-full cursor-pointer select-none items-center gap-[10px] rounded-[10px] border px-[10px] ${compact ? "py-[5px]" : "py-[9px]"} ${isSelected ? "bg-ui-surface-2" : "hover:bg-ui-surface"} ${isCursor ? "border-ui-border-strong" : isSelected ? "border-ui-border" : "border-transparent"}`}
+      className={`group relative isolate flex w-full cursor-pointer select-none items-center gap-[10px] rounded-[10px] border px-[9px] ${compact ? "py-[5px]" : "py-[8px]"} ${isSelected ? "bg-ui-accent-soft" : "hover:bg-ui-surface-2"} ${isCursor ? "border-ui-accent" : "border-transparent"}`}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
       onContextMenu={(e) => {
@@ -178,7 +165,7 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
         // The cover, dimmed with the background the row has in each state so the cells keep their contrast.
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[10px]">
           <img key={torrent.cover} src={api.coverUrl(torrent.id, torrent.cover)} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = "hidden")} className="h-full w-full object-cover [mask-image:linear-gradient(to_right,black,transparent_55%)]" />
-          <div className={`absolute inset-0 ${isSelected ? "bg-ui-surface-2/90" : "bg-ui-bg/90 group-hover:bg-ui-surface/90"}`} />
+          <div className={`absolute inset-0 ${isSelected ? "bg-ui-accent-soft/90" : "bg-ui-bg/90 group-hover:bg-ui-surface-2/90"}`} />
         </div>
       )}
       {graph && (
@@ -187,13 +174,13 @@ export function TorrentRow({ torrent, isSelected, isCursor, onClick, onDoubleCli
           <path d={graph.up} className="fill-none stroke-ui-cyan/30" vectorEffect="non-scaling-stroke" />
         </svg>
       )}
-      <span className={`h-[7px] w-[7px] shrink-0 rounded-full transition-colors duration-300 ${style.dot}`} />
+      <span className={`h-[7px] w-[7px] shrink-0 rounded-full [@container(min-width:640px)]:hidden transition-colors duration-300 ${style.dot}`} />
       {order.map((column) => (widths[column] ? cloneElement(cells[column], { style: { ...widthStyle(column, widths), overflow: "hidden", textOverflow: "ellipsis" } }) : cells[column]))}
       {widths.name !== undefined && <span className="flex-1" />}
       <span aria-hidden className="w-[14px] shrink-0" />
       {/* Quick actions float over the row's right end; data columns never move. */}
       <div
-        className={`hidden group-hover:flex absolute right-[10px] items-center gap-[2px] rounded-[8px] border border-ui-border bg-ui-surface px-[4px] py-[3px] shadow-lg`}
+        className={`hidden group-hover:flex absolute right-[10px] items-center gap-[2px] rounded-[10px] bg-ui-surface px-[4px] py-[3px] shadow-md`}
         onClick={(e) => e.stopPropagation()}
       >
         <button data-command={isPaused ? "sel.resume" : "sel.pause"} className="rounded-[6px] p-[5px] text-ui-text-2 hover:bg-ui-surface-2 hover:text-ui-text" title={isPaused ? t("action.resume") : t("action.pause")} onClick={() => onAction(isPaused ? "resume" : "pause")}>

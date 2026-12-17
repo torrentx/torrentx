@@ -67,11 +67,11 @@ export function Chip({ chip, status = "active", icon, onRemove, onNegate, onDrag
       onClick={interactive ? handleClick : undefined}
       onKeyDown={interactive ? handleKeyDown : undefined}
       title={interactive && chip.kind === "filter" ? t("filter.chipHint", { alt: IS_MAC ? "⌥" : "Alt" }) : undefined}
-      className={`inline-flex items-center gap-[6px] whitespace-nowrap rounded-[8px] border px-[8px] py-[5px] font-code text-[11px] leading-none focus:outline-none focus-visible:ring-1 focus-visible:ring-ui-accent ${box}`}
+      className={`inline-flex max-w-full items-center gap-[6px] whitespace-nowrap rounded-[8px] border px-[8px] py-[5px] font-code text-[11px] leading-none focus:outline-none focus-visible:ring-1 focus-visible:ring-ui-accent ${box}`}
     >
       <Lead size={12} className={keyColor} aria-hidden />
       {chip.key && <span className={keyColor}>{chip.negated ? `!${chip.key}:` : `${chip.key}:`}</span>}
-      <span className="font-medium">{chip.value}</span>
+      <span className="truncate font-medium" title={chip.value}>{chip.value}</span>
       {onRemove && (
         <button
           type="button"

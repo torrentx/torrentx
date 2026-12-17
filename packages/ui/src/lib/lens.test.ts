@@ -18,6 +18,8 @@ import {
   removeChip,
   sections,
   toBuilder,
+  torrentMatches,
+  visibleSelection,
   tabIcon,
 } from "./lens.ts";
 
@@ -41,6 +43,27 @@ const row = (over: Partial<Row>): Row => ({
 });
 const ast = (query: string) => parse(query).ast!;
 const LENS = "state:active tag:4k size:>4GB sort:ratio desc";
+
+test("filtering drops hidden command targets and the cursor even after clearing the lens", () => {
+  const all = [{ id: "arch" }, { id: "blender" }];
+  const filtered = visibleSelection([all[0]], ["arch", "blender"], "blender");
+  assert.deepEqual(filtered.selection, ["arch"]);
+  assert.equal(filtered.cursor, null);
+  const cleared = visibleSelection(all, filtered.selection, filtered.cursor);
+  assert.deepEqual(cleared.selection, ["arch"]);
+  assert.deepEqual(visibleSelection([], cleared.selection, "arch").selection, []);
+});
+
+test("Spotlight and an applied lens rank all matches before limiting the preview", () => {
+  const rows = [1, 0.1, 0.3, 1.6, 1.6].map((ratio, addedAt) => row({ ratio, addedAt, tags: ["4k"] }));
+  const preview = torrentMatches(rows, ast(LENS));
+  const applied = torrentMatches(rows, ast(""), ast(LENS));
+  assert.deepEqual(preview.matches.slice(0, 3), [rows[4], rows[3], rows[0]]);
+  assert.deepEqual(preview, applied);
+  assert.deepEqual(torrentMatches(rows, null).matches, []);
+  assert.deepEqual(torrentMatches(rows, ast(""), null, fuzzyNode("no-match")).matches, []);
+  assert.equal(torrentMatches(rows, ast("")).matches[0], rows[4]);
+});
 
 test("funnel count excludes sort and the fuzzy input", () => {
   assert.equal(predicateCount(LENS), 3);

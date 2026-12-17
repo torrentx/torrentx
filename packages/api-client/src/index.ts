@@ -1,13 +1,8 @@
 // Typed client for the TorrentX HTTP API (`/api/v1`). Same-origin only.
 // Types mirror crates/torrentx-core and crates/torrentx-server/src/api.rs.
 
-export type Status =
-  | "downloading"
-  | "seeding"
-  | "paused"
-  | "checking"
-  | "queued"
-  | "error";
+const STATUSES = ["downloading", "seeding", "paused", "checking", "queued", "error"] as const;
+export type Status = (typeof STATUSES)[number];
 
 export type Priority = "low" | "normal" | "high";
 
@@ -352,8 +347,8 @@ export class ApiError extends Error {
 
 const BASE = "/api/v1";
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const init: RequestInit = { method, credentials: "same-origin" };
+async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const init: RequestInit = { method, credentials: "same-origin", signal };
   if (body instanceof FormData || body instanceof Blob) {
     init.body = body;
   } else if (body !== undefined) {
@@ -390,7 +385,21 @@ export const api = {
   listDirs: (path: string) => request<DirListing>("GET", `/fs/dirs?path=${encodeURIComponent(path)}`),
   capabilities: () => request<Capabilities>("GET", "/capabilities"),
 
-  list: () => request<Torrent[]>("GET", "/torrents"),
+  list: async () => {
+    const rows = await request<Torrent[]>("GET", "/torrents", undefined, AbortSignal.timeout?.(15_000));
+    // Reject the whole response rather than offering actions on a partial or ambiguous list.
+    const ids = new Set<string>();
+    if (!Array.isArray(rows)) throw new ApiError("internal", "Invalid torrent list response", 0);
+    for (const row of rows) {
+      if (!row || typeof row.id !== "string" || !row.id || ids.has(row.id) ||
+          typeof row.name !== "string" || typeof row.savePath !== "string" ||
+          !STATUSES.includes(row.status) || !Array.isArray(row.tags) || row.tags.some((tag) => typeof tag !== "string")) {
+        throw new ApiError("internal", "Invalid torrent list response", 0);
+      }
+      ids.add(row.id);
+    }
+    return rows;
+  },
   get: (id: string) => request<TorrentDetails>("GET", `/torrents/${enc(id)}`),
   files: () => request<FileHit[]>("GET", "/files"),
   peers: (id: string) => request<Peer[]>("GET", `/torrents/${enc(id)}/peers`),

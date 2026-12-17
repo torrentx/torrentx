@@ -6,12 +6,12 @@ import type { RowStatus } from "./useSettingsStore";
 
 export function Group({ title, caption, children }: { title: string; caption?: string; children: ReactNode }) {
   return (
-    <section className="w-full shrink-0 overflow-hidden rounded-[12px] border border-ui-border bg-ui-surface">
-      <header className="flex items-center gap-[10px] border-b border-ui-border bg-ui-chrome-2 px-[16px] py-[12px]">
-        <h2 className="whitespace-nowrap text-[13px] font-semibold text-ui-text">{title}</h2>
-        {caption && <span className="min-w-0 flex-1 truncate font-code text-[10px] text-ui-text-3">{caption}</span>}
+    <section className="w-full shrink-0">
+      <header className="flex flex-wrap items-baseline gap-x-[10px] gap-y-[2px] px-[4px] pb-[8px]">
+        <h2 className="text-[14px] font-semibold text-ui-text">{title}</h2>
+        {caption && <span className="text-[12px] text-ui-text-3">{caption}</span>}
       </header>
-      {children}
+      <div className="overflow-hidden rounded-[14px] border border-ui-border bg-ui-surface">{children}</div>
     </section>
   );
 }
@@ -39,18 +39,18 @@ export function Row({ id, title, desc, unsupported, status, focused, muted, chil
   return (
     <div
       data-row={id}
-      className={`flex w-full items-center gap-[16px] border-b border-ui-border px-[16px] py-[9px] last:border-b-0 ${focused ? "bg-ui-accent-soft" : ""} transition-colors`}
+      className={`flex w-full flex-wrap items-center gap-x-[16px] gap-y-[9px] border-b border-ui-border/70 px-[16px] py-[12px] last:border-b-0 ${focused ? "bg-ui-accent-soft" : ""} transition-colors`}
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
+      <div className="flex min-w-0 flex-1 basis-[190px] flex-col gap-[3px] [overflow-wrap:anywhere]">
         <span className={`text-[13px] font-medium ${dim ? "text-ui-text-3" : "text-ui-text"}`}>{title ?? t(`set.${id}`)}</span>
-        <span className="text-[11px] leading-[17px] text-ui-text-3">{desc ?? t(`set.${id}.desc`)}</span>
+        <span className="text-[12px] leading-[18px] text-ui-text-3">{desc ?? t(`set.${id}.desc`)}</span>
         {status?.state === "error" && (
           <span role="alert" className="break-all text-[11px] text-ui-red">
             {status.message}
           </span>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-[8px]">
+      <div className="flex max-w-full flex-wrap items-center gap-[8px] [&>*]:max-w-full">
         {status?.state === "saving" && <span className="font-code text-[10px] text-ui-text-3">{t("set.saving")}</span>}
         {status?.state === "saved" && (
           <span role="status" className="flex items-center gap-[4px] font-code text-[10px] text-ui-accent">
@@ -65,7 +65,7 @@ export function Row({ id, title, desc, unsupported, status, focused, muted, chil
 
 export function Unsupported({ text }: { text: string }) {
   return (
-    <span className="flex items-center gap-[6px] whitespace-nowrap rounded-[6px] border border-dashed border-ui-border bg-ui-surface-2 px-[9px] py-[5px] font-code text-[10px] text-ui-text-3">
+    <span className="flex items-center gap-[6px] rounded-[6px] border border-dashed border-ui-border bg-ui-surface-2 px-[9px] py-[5px] font-code text-[10px] text-ui-text-3">
       <Ban size={11} /> {text}
     </span>
   );
@@ -83,27 +83,10 @@ export function Chip({ tone, children }: { tone: "good" | "bad" | "neutral"; chi
   );
 }
 
-export function Toggle({ on, onChange, label, disabled }: { on: boolean; onChange: (on: boolean) => void; label: string; disabled?: boolean }) {
-  const { t } = useUi();
-  return (
-    <button
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!on)}
-      className={`flex items-center gap-[8px] rounded-[8px] border px-[10px] py-[7px] disabled:cursor-not-allowed disabled:opacity-50 ${on ? "border-ui-accent-line bg-ui-accent-soft" : "border-ui-border bg-ui-surface-2"}`}
-    >
-      <span className={`flex h-[14px] w-[24px] items-center rounded-full px-[2px] ${on ? "justify-end bg-ui-accent" : "justify-start bg-ui-surface-3"}`}>
-        <span className={`h-[10px] w-[10px] rounded-full ${on ? "bg-ui-bg" : "bg-ui-text-3"}`} />
-      </span>
-      <span className={`text-[11.5px] font-medium ${on ? "text-ui-accent" : "text-ui-text-3"}`}>{on ? t("set.on") : t("set.off")}</span>
-    </button>
-  );
-}
+export { Toggle } from "../Toggle";
 
 const input =
-  "rounded-[8px] border border-ui-border bg-ui-surface-2 px-[10px] py-[8px] font-code text-[11.5px] text-ui-text focus:border-ui-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50";
+  "rounded-[8px] border border-ui-border bg-ui-surface-2 px-[10px] py-[8px] text-[13px] text-ui-text focus:border-ui-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50";
 
 interface TextInputProps {
   value: string;

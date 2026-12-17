@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from "react";
-import { ChevronsDownUp, ChevronsUpDown, Funnel, Plus, RotateCcw, Save, Search } from "lucide-react";
+import { useRef, useState, type FormEvent } from "react";
+import { ChevronsDownUp, ChevronsUpDown, Code, Funnel, RotateCcw, Save, Search } from "lucide-react";
 import type { Torrent } from "@torrentx/api-client";
-import { chips, complete, parse, type Field } from "@torrentx/query";
+import { chips, complete, parse, STATES, type Field } from "@torrentx/query";
 import { useUi } from "../lib/context";
 import { addChips, combinedQuery, moveChip, negateChip, predicateCount, removeChip, scopeOf, splitScope, type Lens } from "../lib/lens";
 import { Chip } from "./Chip";
@@ -42,8 +42,8 @@ interface FilterBarProps {
   onCollapse: (collapsed: boolean) => void;
 }
 
-const field = "rounded-[8px] border border-ui-border bg-ui-surface-2 font-code text-[11px] text-ui-text placeholder-ui-text-3 focus:border-ui-accent-line focus:outline-none";
-const ghost = "flex items-center gap-[6px] rounded-[8px] border border-ui-border-strong bg-ui-surface-2 px-[10px] py-[6px] text-[12px] font-medium text-ui-text-2 hover:text-ui-text disabled:opacity-40";
+const field = "rounded-[8px] border border-transparent bg-ui-surface-2 text-[12px] text-ui-text placeholder-ui-text-3 focus:border-ui-accent focus:outline-none";
+const ghost = "flex items-center gap-[6px] rounded-[8px] px-[10px] py-[7px] text-[12px] font-medium text-ui-accent hover:bg-ui-accent-soft disabled:text-ui-text-3 disabled:opacity-50 disabled:hover:bg-transparent";
 const accent = "flex items-center gap-[6px] rounded-[8px] bg-ui-accent px-[12px] py-[6px] text-[12px] font-semibold text-ui-bg hover:opacity-90";
 
 function SaveAsTab({ save, onConfirm, onCancel, onGoTo }: { save: SaveDraft; onConfirm: (name: string) => void; onCancel: () => void; onGoTo: (id: string) => void }) {
@@ -82,6 +82,8 @@ function SaveAsTab({ save, onConfirm, onCancel, onGoTo }: { save: SaveDraft; onC
 export function FilterBar(props: FilterBarProps) {
   const { lens, tabQuery, ownTab, onLens, onFuzzy, snapshot, onRestore, tabName, all, values, builderOpen, onBuilder, save, onSaveOpen, onSaveConfirm, onSaveCancel, onGoTo, collapsed, onCollapse } = props;
   const { t } = useUi();
+  const draftInput = useRef<HTMLInputElement>(null);
+  const builderButton = useRef<HTMLButtonElement>(null);
   const [draft, setDraft] = useState<string | null>(null);
   const [dragging, setDragging] = useState<number | null>(null);
 
@@ -95,6 +97,7 @@ export function FilterBar(props: FilterBarProps) {
   const setQuery = (query: string) => onLens({ ...lens, query });
   const errorText = draftError && `${draftError.message}${draftError.suggestion ? ` — ${t("filter.didYouMean", { suggestion: draftError.suggestion })}` : ""}`;
 
+  const invalidState = draftError && draft && /(?:^|[\s(])!?(?:state:!?|:state\s+)$/i.test(draft.slice(0, draftError.column));
   const completion = draft === null ? null : complete(draft, draft.length, values);
   const submitDraft = (e: FormEvent) => {
     e.preventDefault();
@@ -102,37 +105,39 @@ export function FilterBar(props: FilterBarProps) {
     setQuery(addChips(lens.query, draft));
     setDraft("");
   };
-  const funnelStyle = draftError
-    ? "border-ui-red bg-ui-red-soft text-ui-red"
-    : builderOpen || count > 0
-      ? "border-ui-accent-line bg-ui-accent-soft text-ui-accent"
-      : "border-ui-border bg-ui-surface-2 text-ui-text-3 hover:text-ui-text-2";
+  const funnelStyle = builderOpen || count > 0
+    ? "bg-ui-accent-soft text-ui-accent"
+    : "text-ui-text-2 hover:bg-ui-surface-2 hover:text-ui-text";
 
+  const builderQuery = builderOpen ? combinedQuery(lens, tabQuery) : "";
   const saveForm = save && <SaveAsTab key={save.query} save={save} onConfirm={onSaveConfirm} onCancel={onSaveCancel} onGoTo={onGoTo} />;
   if (collapsed && list.length === 0 && tabList.length === 0 && !snapshot) return saveForm || null;
 
   return (
     <>
-      <div className="relative z-20 shrink-0 border-b border-ui-border bg-ui-chrome-2">
-        <div className={`flex flex-wrap items-center gap-[8px] px-[14px] ${collapsed ? "min-h-[38px] py-[5px]" : "min-h-[48px] py-[8px]"}`}>
+      <div className="relative z-20 shrink-0 bg-ui-bg">
+        <div className={`flex flex-wrap items-center gap-[5px] px-[14px] sm:px-[16px] ${collapsed ? "min-h-[38px] py-[5px]" : "pb-[10px] pt-[3px]"}`}>
           {!collapsed && (
             <>
-              <label className={`${field} flex w-[230px] items-center gap-[7px] px-[9px] py-[6px] focus-within:border-ui-accent-line`}>
+              <label className={`${field} flex min-w-[132px] flex-1 basis-[40%] items-center gap-[7px] px-[9px] py-[7px] focus-within:border-ui-accent sm:w-[210px] sm:flex-none`}>
                 <Search size={13} className="shrink-0 text-ui-text-3" />
                 <input id="tx-fuzzy" className="min-w-0 flex-1 bg-transparent caret-ui-accent placeholder-ui-text-3 focus:outline-none" value={lens.fuzzy} onChange={(e) => onFuzzy(e.target.value)} placeholder={t("filter.fuzzy")} aria-label={t("filter.fuzzy")} />
               </label>
               <button
                 type="button"
+                ref={builderButton}
                 data-command="builder.open"
+                aria-label={`${t("filter.build")} · ${t("filter.funnel", { n: count })}`}
                 onClick={() => onBuilder(!builderOpen)}
                 aria-expanded={builderOpen}
-                title={errorText ?? t("filter.funnel", { n: count })}
-                className={`flex items-center gap-[5px] rounded-[8px] border px-[8px] py-[6px] font-code text-[10px] font-medium ${funnelStyle}`}
+                title={t("builder.title")}
+                className={`flex items-center gap-[6px] rounded-[8px] px-[10px] py-[7px] text-[12px] font-medium ${funnelStyle}`}
               >
                 <Funnel size={13} />
-                <span>{draftError ? "!" : count}</span>
+                {t("filter.build")}
+                {count > 0 && <span className="font-code text-[11px]">{count}</span>}
               </button>
-              <span className="h-[18px] w-px bg-ui-border" />
+              <span className="hidden h-[18px] w-px bg-ui-border sm:inline" />
             </>
           )}
           {tabList.map((chip, i) => (
@@ -173,19 +178,21 @@ export function FilterBar(props: FilterBarProps) {
           )}
           {!collapsed &&
             (draft === null ? (
-              <button type="button" onClick={() => setDraft("")} className="flex items-center gap-[4px] rounded-[8px] border border-dashed border-ui-border-strong px-[8px] py-[5px] font-code text-[11px] text-ui-text-3 hover:text-ui-text-2">
-                <Plus size={11} /> {t("filter.add")}
+              <button type="button" onClick={() => { onBuilder(false); setDraft(""); }} className="flex items-center gap-[5px] rounded-[8px] px-[9px] py-[7px] text-[12px] font-medium text-ui-text-2 hover:bg-ui-surface-2 hover:text-ui-text">
+                <Code size={14} /> {t("filter.type")}
               </button>
             ) : (
-              <form onSubmit={submitDraft}>
+              <form className="w-[320px] max-w-full" onSubmit={submitDraft}>
                 <input
-                  className={`${field} w-[190px] px-[8px] py-[5px] ${draftError ? "!border-ui-red text-ui-red" : ""}`}
+                  className={`${field} w-full px-[8px] py-[7px] font-code ${draftError ? "!border-ui-red text-ui-red" : ""}`}
                   value={draft}
+                  ref={draftInput}
                   list="tx-filter-complete"
                   autoFocus
                   placeholder="field:value"
-                  aria-label={t("filter.add")}
+                  aria-label={t("filter.type")}
                   aria-invalid={!!draftError}
+                  aria-describedby={draftError ? "tx-filter-error" : undefined}
                   title={errorText ?? undefined}
                   onChange={(e) => setDraft(e.target.value)}
                   onBlur={() => !draft && setDraft(null)}
@@ -198,27 +205,49 @@ export function FilterBar(props: FilterBarProps) {
                 </datalist>
               </form>
             ))}
-          <span className="flex-1" />
+          <span className="hidden flex-1 sm:block" />
           {!collapsed && !ownTab && (
-            <button type="button" data-command="tab.save" onClick={onSaveOpen} disabled={list.length === 0 && !lens.fuzzy.trim() && lens.scope === undefined} className={ghost}>
+            <button type="button" data-command="tab.save" onClick={onSaveOpen} disabled={list.length === 0 && !lens.fuzzy.trim() && lens.scope === undefined} className={`${ghost} max-sm:disabled:hidden`}>
               <Save size={13} /> {t("filter.saveAsTab")}
             </button>
           )}
-          <button type="button" data-command="filterBar.toggle" onClick={() => onCollapse(!collapsed)} title={collapsed ? t("filter.expand") : t("filter.collapse")} className="rounded-[7px] p-[6px] text-ui-text-3 hover:bg-ui-surface-2 hover:text-ui-text">
+          <button type="button" data-command="filterBar.toggle" onClick={() => onCollapse(!collapsed)} title={collapsed ? t("filter.expand") : t("filter.collapse")} className={`rounded-[7px] p-[6px] text-ui-text-3 hover:bg-ui-surface-2 hover:text-ui-text ${collapsed ? "ml-auto" : "max-sm:hidden"}`}>
             {collapsed ? <ChevronsUpDown size={14} /> : <ChevronsDownUp size={14} />}
           </button>
         </div>
-        {draftError && !collapsed && <p className="px-[14px] pb-[8px] font-code text-[10px] text-ui-red">{errorText}</p>}
+        {draftError && !collapsed && (
+          <div className="flex flex-wrap items-center gap-[6px] px-[14px] pb-[10px]">
+            <p id="tx-filter-error" role="status" className="min-w-0 break-words text-[12px] text-ui-red">{errorText}</p>
+            {invalidState && draft && STATES.map((state) => (
+              <button
+                type="button"
+                key={state}
+                className="rounded-[6px] border border-ui-border-strong px-[7px] py-[4px] font-code text-[11px] text-ui-text-2 hover:border-ui-accent hover:text-ui-accent"
+                onClick={() => {
+                  setDraft(draft.slice(0, draftError.column) + state + draft.slice(draftError.column + draftError.length));
+                  draftInput.current?.focus();
+                }}
+              >
+                {state}
+              </button>
+            ))}
+          </div>
+        )}
         {builderOpen && !collapsed && (
           <FilterBuilder
-            query={combinedQuery(lens, tabQuery)}
+            key={builderQuery}
+            query={builderQuery}
             tabName={tabName}
             all={all}
             values={values}
-            onClose={() => onBuilder(false)}
+            onClose={() => {
+              onBuilder(false);
+              builderButton.current?.focus();
+            }}
             onApply={(query) => {
               onLens({ ...lens, ...(ownTab ? { query: "", scope: query } : splitScope(tabQuery, query)) });
               onBuilder(false);
+              builderButton.current?.focus();
             }}
             onSaveAsTab={
               ownTab

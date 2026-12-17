@@ -2,6 +2,7 @@
 // memory per tab. Everything here goes through @torrentx/query; nothing else parses or orders.
 import {
   chips,
+  compare,
   evaluate,
   FIELDS,
   format,
@@ -28,6 +29,24 @@ export interface Lens {
    * Never written to the tab: clearing the lens or switching tabs brings the saved query back.
    */
   scope?: string;
+}
+
+/** Spotlight and the list must order the same matches before any preview limit. */
+export function torrentMatches<T extends Row>(rows: T[], tab: Node | null, lens: Node | null = null, fuzzy: Node | null = null) {
+  const order: SortKey[] = [...(lens ? sortKeys(lens) : []), ...(tab ? sortKeys(tab) : []), { field: "added", desc: true }];
+  const now = Date.now() / 1000;
+  const matches = tab ? rows.filter((row) =>
+    evaluate(tab, row, now) && (!lens || evaluate(lens, row, now)) && (!fuzzy || evaluate(fuzzy, row, now))
+  ) : [];
+  return { matches: matches.sort(compare(order)), sort: order[0] };
+}
+
+/** Selection follows the rows still matching after a lens change or a library refresh. */
+export function visibleSelection(visible: { id: string }[], picked: string[], cursorId: string | null) {
+  const visibleIds = new Set(visible.map((row) => row.id));
+  const selection = picked.filter((id) => visibleIds.has(id));
+  const cursor = cursorId && visibleIds.has(cursorId) ? cursorId : null;
+  return { visibleIds, selection, cursor };
 }
 
 export const NO_LENS: Lens = { fuzzy: "", query: "" };

@@ -1,4 +1,5 @@
 import { useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { usePointerDrag } from "../lib/usePointerDrag";
 import { useUi } from "../lib/context";
 
 const KEY = "tx.paneHeight";
@@ -20,25 +21,28 @@ export function DetailPane({ children }: { children: ReactNode }) {
   const { t } = useUi();
   const [height, setHeight] = useState<number | null>(stored);
   const box = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ bottom: number; max: number } | null>(null);
-
+  const capture = usePointerDrag();
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
     const parent = box.current?.parentElement?.getBoundingClientRect();
     if (!parent) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { bottom: parent.bottom, max: parent.height - LIST_MIN };
-  };
-  const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    const d = drag.current;
-    if (d) setHeight(Math.round(Math.min(Math.max(d.bottom - e.clientY, MIN), Math.max(d.max, MIN))));
-  };
-  const onUp = () => {
-    drag.current = null;
-    try {
-      if (height) localStorage.setItem(KEY, String(height));
-    } catch {
-      // Private window: the height lasts this session.
-    }
+    capture(e, () => {
+      const max = Math.max(parent.height - LIST_MIN, MIN);
+      let next = height;
+      return {
+        move: (event) => {
+          next = Math.round(Math.min(Math.max(parent.bottom - event.clientY, MIN), max));
+          setHeight(next);
+        },
+        end: (committed) => {
+          if (!committed) return setHeight(height);
+          try {
+            if (next) localStorage.setItem(KEY, String(next));
+          } catch {
+            // Private window: the height lasts this session.
+          }
+        },
+      };
+    });
   };
 
   return (
@@ -47,11 +51,12 @@ export function DetailPane({ children }: { children: ReactNode }) {
         role="separator"
         aria-orientation="horizontal"
         aria-label={t("pane.resize")}
-        className="h-[5px] shrink-0 -translate-y-[3px] cursor-row-resize hover:bg-ui-accent-line"
+        className="h-[5px] shrink-0 -translate-y-[3px] cursor-row-resize touch-none hover:bg-ui-accent-line"
         onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onDoubleClick={() => setHeight(null)}
+        onDoubleClick={() => {
+          setHeight(null);
+          try { localStorage.removeItem(KEY); } catch { /* Session only. */ }
+        }}
       />
       <div className="-mt-[5px] flex min-h-0 flex-1 flex-col">{children}</div>
     </div>

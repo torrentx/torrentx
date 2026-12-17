@@ -5,7 +5,7 @@ import { chips, evaluate } from "@torrentx/query";
 import { useUi } from "../lib/context";
 import { commandById, COMMANDS, type CommandDef, type Handlers } from "../lib/commands";
 import { IS_MAC, keyCaps, keyLabel, usableKeys } from "../lib/keymap";
-import { canonical, NO_LENS, type Lens } from "../lib/lens";
+import { canonical, NO_LENS, torrentMatches, type Lens } from "../lib/lens";
 import {
   draftCompletion,
   dropChip,
@@ -26,6 +26,7 @@ import {
 import { deepLink, parseDeepLink, type SettingsSection } from "../lib/settings";
 import { bytes, percent, rate, rowState, STATE_STYLE, trimMiddle } from "../lib/format";
 import { HTTP_URL, isTorrentLink, type AddSource } from "../lib/addFlow";
+import { useDialogFocus } from "../lib/useDialogFocus";
 import { usePreview } from "../lib/preview";
 import { AddFlow } from "./AddFlow";
 import { Chip } from "./Chip";
@@ -64,7 +65,7 @@ interface PaletteProps {
   settings: Settings | null;
   diskFree: number | null;
   /** A torrent was added: the palette closes, the active tab and lens stay. */
-  onAdded: (id: string, name: string) => void;
+  onAdded: (id: string, name: string, warning?: string) => void;
   /** The torrent whose page is open: file mode (`@ `) starts scoped to it. */
   here?: TorrentRef | null;
   /** Opens the torrent's Files section with the file in view. */
@@ -138,15 +139,17 @@ export function Palette(props: PaletteProps) {
   };
   const handleDrop = (e: DragEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     setDropping(false);
     addFile([...e.dataTransfer.files].find((f) => f.name.endsWith(".torrent")));
   };
 
-  // Escape restores focus to whatever had it before the panel opened.
+  const panel = useRef<HTMLDivElement>(null);
+  const trapTab = useDialogFocus(panel);
   useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    return () => previous?.focus?.();
-  }, []);
+    if (addSource) panel.current?.querySelector<HTMLElement>("[data-command='torrent.add']")?.focus();
+    else inputRef.current?.focus();
+  }, [addSource]);
 
   const mode = paletteMode(input);
   const command = mode.kind === "command";
@@ -385,7 +388,7 @@ export function Palette(props: PaletteProps) {
     // Structured query: save it, see what it matches, act on exactly those matches.
     const { ast } = mode;
     const canon = canonical(mode.text);
-    const matching = all.filter((row) => evaluate(ast, row, now));
+    const { matches: matching } = torrentMatches(all, ast);
     const savedAs = tabs.find((tab) => canonical(tab.query) === canon);
     const words = queryWords(ast);
     const jumpTabs = tabs.filter((tab) => {
@@ -557,6 +560,7 @@ export function Palette(props: PaletteProps) {
       } else setCursor({ section: pos.section, row: (pos.row + step + at.rows.length) % at.rows.length });
     } else if (e.key === "Tab") {
       // Jump mode: filter instead. Query mode: lens in the active tab. Otherwise: switch section.
+      if (mode.kind === "jump" && !mode.text.trim()) return;
       if (mode.kind === "jump" && !e.shiftKey) runRow(findRow("filter"));
       else if (mode.kind === "draft") runRow(current);
       else if (queryMode && !e.shiftKey) applyLens();
@@ -590,6 +594,13 @@ export function Palette(props: PaletteProps) {
     <div className={`fixed inset-0 z-50 ${closing ? "pointer-events-none" : ""}`} role="dialog" aria-modal aria-label={t("palette.title")}>
       <button className={`absolute inset-0 cursor-default ${closing ? "animate-fade-out" : "animate-fade-in"} bg-ui-bg/60 backdrop-blur-[7px]`} aria-label={t("common.close")} tabIndex={-1} onClick={onClose} />
       <div
+        ref={panel}
+        tabIndex={-1}
+        onKeyDown={(e) => {
+          if (!e.currentTarget.contains(e.target as Node)) return;
+          if (!addSource && e.key === "Escape" && !e.defaultPrevented) onClose();
+          trapTab(e);
+        }}
         onDragOver={(e) => {
           if (!e.dataTransfer.types.includes("Files")) return;
           e.preventDefault();
@@ -597,9 +608,9 @@ export function Palette(props: PaletteProps) {
         }}
         onDragLeave={() => setDropping(false)}
         onDrop={handleDrop}
-        className={`absolute inset-x-0 top-[96px] mx-auto flex ${dropping ? "ring-2 ring-ui-accent" : ""} max-h-[calc(100vh-120px)] ${addSource ? "w-[860px]" : "w-[720px]"} max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-[18px] border border-ui-border-strong bg-ui-surface font-ui shadow-[0_24px_60px_rgba(0,0,0,0.66)] ${closing ? "animate-sink-out" : "animate-rise-in"}`}
+        className={`absolute inset-x-0 top-[12px] sm:top-[96px] mx-auto flex ${dropping ? "ring-2 ring-ui-accent" : ""} max-h-[calc(100dvh-24px)] sm:max-h-[calc(100dvh-120px)] ${addSource ? "w-[860px]" : "w-[720px]"} max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-[20px] bg-ui-surface font-ui shadow-2xl ${closing ? "animate-sink-out" : "animate-rise-in"}`}
       >
-        <div className="flex h-[66px] shrink-0 items-center gap-[12px] border-b border-ui-border px-[18px]">
+        <div className="flex min-h-[66px] shrink-0 items-center gap-[8px] border-b border-ui-border px-[12px] sm:gap-[12px] sm:px-[18px]">
           {command ? (
             <span className="font-code text-[18px] font-semibold text-ui-accent">&gt;</span>
           ) : fileMode ? (
@@ -609,12 +620,12 @@ export function Palette(props: PaletteProps) {
           )}
           {!addSource && input.chips.filter((c) => c.kind !== "command").map((chip, i) => <InputChip key={i} chip={chip} />)}
           {addSource ? (
-            <span className="flex min-w-0 flex-1 items-center gap-[8px]">
-              <span className="min-w-0 flex-1 truncate font-code text-[14px] text-ui-text-2" title={addSource.kind === "file" ? addSource.file.name : addSource.uri}>
+            <span className="flex min-w-0 flex-1 flex-col items-start gap-[4px] sm:flex-row sm:items-center sm:gap-[8px]">
+              <span className="min-w-0 max-w-full truncate font-code text-[14px] sm:flex-1 text-ui-text-2" title={addSource.kind === "file" ? addSource.file.name : addSource.uri}>
                 {addSource.kind === "file" ? addSource.file.name : addSource.uri}
               </span>
               <span
-                className={`shrink-0 rounded-[6px] px-[7px] py-[3px] font-code text-[10px] ${previewState.preview ? "bg-ui-accent-soft text-ui-accent" : previewState.error ? "bg-ui-red-soft text-ui-red" : "bg-ui-surface-2 text-ui-text-3"}`}
+                className={`max-w-full shrink-0 truncate rounded-[6px] px-[7px] py-[3px] font-code text-[10px] ${previewState.preview ? "bg-ui-accent-soft text-ui-accent" : previewState.error ? "bg-ui-red-soft text-ui-red" : "bg-ui-surface-2 text-ui-text-3"}`}
               >
                 {previewState.preview
                   ? t("addflow.resolved", { s: (previewState.elapsed / 1000).toFixed(1) })
@@ -626,7 +637,7 @@ export function Palette(props: PaletteProps) {
               </span>
             </span>
           ) : (
-          <span className="relative flex min-w-[120px] flex-1 items-center">
+          <span className="relative flex min-w-0 flex-1 items-center">
           {queryMode && (
             // Query tokens: drawn behind the input in the same font, so the native caret and selection line up.
             <div ref={mirrorRef} aria-hidden className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre font-code text-[17px]">
@@ -639,7 +650,7 @@ export function Palette(props: PaletteProps) {
           )}
           <input
             ref={inputRef}
-            autoFocus
+            data-autofocus
             value={text}
             onScroll={syncMirror}
             onSelect={syncMirror}
@@ -673,13 +684,13 @@ export function Palette(props: PaletteProps) {
             data-command="torrent.add"
             onClick={pickFile}
             title={t("palette.addDrop")}
-            className="flex shrink-0 items-center gap-[6px] rounded-[9px] border border-dashed border-ui-border-strong px-[10px] py-[6px] text-[12px] text-ui-text-2 hover:border-ui-accent-line hover:text-ui-accent"
+            className="flex shrink-0 items-center gap-[6px] rounded-full bg-ui-surface-2 px-[12px] py-[7px] text-[12px] font-medium text-ui-text-2 hover:bg-ui-surface-3"
           >
             <FilePlus size={13} />
             {t("palette.addFile")}
-            <KeyCaps binding="Mod+O" tone="text-ui-text-3" />
+            <span className="hidden sm:inline"><KeyCaps binding="Mod+O" tone="text-ui-text-3" /></span>
           </button>
-          <input ref={fileRef} type="file" accept=".torrent,application/x-bittorrent" className="hidden" onChange={(e) => addFile(e.target.files?.[0])} />
+          <input ref={fileRef} type="file" accept=".torrent,application/x-bittorrent" className="hidden" onChange={(e) => { addFile(e.target.files?.[0]); e.target.value = ""; }} />
         </div>
         {addSource ? (
           <AddFlow
@@ -690,9 +701,9 @@ export function Palette(props: PaletteProps) {
             library={all}
             settings={settings}
             diskFree={diskFree}
-            onAdded={(id, name) => {
+            onAdded={(id, name, warning) => {
               onClose();
-              onAdded(id, name);
+              onAdded(id, name, warning);
             }}
             onJump={(id) => {
               onClose();
@@ -729,8 +740,8 @@ export function Palette(props: PaletteProps) {
             {sections.map((section, si) => (
               <div key={section.id} className="flex flex-col gap-[2px]">
                 {section.label && (
-                  <div className="flex items-center gap-[8px] px-[18px] pb-[6px] pt-[12px] font-code text-[10px] text-ui-text-3">
-                    <span className="tracking-[1.2px]">{section.label}</span>
+                  <div className="flex items-center gap-[8px] px-[18px] pb-[6px] pt-[12px] text-[12px] text-ui-text-3">
+                    <span className="font-semibold">{section.label}</span>
                     <span className="flex-1" />
                     {section.right && <span>{section.right}</span>}
                   </div>
@@ -744,7 +755,7 @@ export function Palette(props: PaletteProps) {
                       ? "border-ui-accent bg-ui-accent-soft"
                       : "border-ui-accent-line bg-ui-accent-soft"
                     : selected
-                      ? "border-ui-border bg-ui-surface-2"
+                      ? "border-transparent bg-ui-accent-soft"
                       : all
                         ? "border-ui-border bg-ui-surface-2/60"
                         : "border-transparent";
@@ -778,7 +789,7 @@ export function Palette(props: PaletteProps) {
                         {row.icon}
                         <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
                           <span className="truncate text-[13px] font-semibold text-ui-accent">{row.title}</span>
-                          <span className="truncate font-code text-[10px] text-ui-accent-line">{row.sub}</span>
+                          <span className="truncate font-code text-[11px] text-ui-accent">{row.sub}</span>
                         </span>
                         <label onClick={(e) => e.stopPropagation()} className="flex w-[190px] shrink-0 cursor-text items-center gap-[6px] rounded-[8px] border border-ui-accent-line bg-ui-surface px-[9px] py-[6px]">
                           <input
@@ -818,7 +829,7 @@ export function Palette(props: PaletteProps) {
                       <span className={create ? "text-ui-accent" : "text-ui-text-2"}>{row.icon}</span>
                       <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
                         <span className={`truncate text-[13px] ${create ? "font-semibold text-ui-accent" : "font-medium text-ui-text"} ${(row.kind === "filter" && mode.kind === "query") || row.kind === "complete" ? "font-code" : ""}`}>{row.title}</span>
-                        {row.sub && <span className={`truncate font-code text-[10px] ${row.disabled ? "text-ui-amber" : create ? "text-ui-accent-line" : "text-ui-text-3"}`}>{row.sub}</span>}
+                        {row.sub && <span className={`truncate text-[12px] ${row.disabled ? "text-ui-amber" : create ? "text-ui-accent" : "text-ui-text-3"}`}>{row.sub}</span>}
                       </span>
                       {row.scope && <span className="shrink-0 font-code text-[10px] text-ui-text-3">{row.scope}</span>}
                       {row.meta && <span className={`shrink-0 font-code text-[10px] ${row.meta.className}`}>{row.meta.text}</span>}

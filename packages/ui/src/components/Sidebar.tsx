@@ -162,8 +162,8 @@ function SidebarTab({ tab, active, count, error, lensCount, menuOpen, onMenu, re
   }
   // Variants of the canvas `Tab` component: plain, active, active with a lens.
   const frame = active
-    ? `bg-ui-surface ${lensCount !== null ? "border-ui-accent-line" : "border-ui-border"}`
-    : "border-transparent hover:bg-ui-surface-2";
+    ? "bg-ui-accent-soft border-transparent"
+    : "border-transparent hover:bg-ui-surface-3";
   const iconColor = error ? "text-ui-red" : active || tab.pinned ? "text-ui-accent" : "text-ui-text-3";
   const Icon = error ? AlertTriangle : TAB_ICONS[tabIcon(tab)];
   return (
@@ -190,11 +190,11 @@ function SidebarTab({ tab, active, count, error, lensCount, menuOpen, onMenu, re
         onDoubleClick={() => edit("name")}
         onKeyDown={handleKeyDown}
       >
-        <Icon size={14} className={`shrink-0 ${iconColor}`} />
+        <Icon size={16} className={`shrink-0 ${iconColor}`} />
         <span className={`min-w-0 flex-1 truncate text-[13px] font-medium ${tab.name ? "" : "font-code text-[12px]"} ${active || tab.pinned ? "text-ui-text" : "text-ui-text-2"}`}>
           {label}
         </span>
-        <span className={`font-code text-[11px] tabular-nums ${error ? "text-ui-red" : "text-ui-text-3"}`}>{error ? "!" : count}</span>
+        <span className={`text-[12px] tabular-nums ${error ? "text-ui-red" : "text-ui-text-3"}`}>{error ? "!" : count}</span>
         {lensCount !== null && (
           <span className="flex items-center gap-[3px] rounded-full bg-ui-accent-soft px-[5px] py-[2px] font-code text-[10px] font-medium text-ui-accent" title={t("tabs.lensBadge", { n: lensCount })}>
             <Funnel size={9} /> {lensCount}
@@ -257,11 +257,11 @@ interface SidebarProps extends TabActions {
   renameRequest: number;
 }
 
-const sectionLabel = "px-[8px] pb-[4px] pt-[10px] font-code text-[10px] tracking-[1.2px] text-ui-text-3";
+const sectionLabel = "px-[8px] pb-[4px] pt-[10px] text-[12px] font-semibold text-ui-text-3";
 const footButton = "flex w-full items-center gap-[7px] rounded-[9px] border px-[9px] py-[8px] text-[12px] font-medium";
 
 export function Sidebar({ tabs, activeId, counts, errors, lensCount, stats, onCreate, onSaveLens, renameRequest, ...actions }: SidebarProps) {
-  const { t } = useUi();
+  const { t, prefs } = useUi();
   const [menuId, setMenuId] = useState<string | null>(null);
   const [closedGroups, setClosedGroups] = useState<string[]>([]);
   const { pinned, smart, groups, adhoc } = sections(tabs);
@@ -288,21 +288,23 @@ export function Sidebar({ tabs, activeId, counts, errors, lensCount, stats, onCr
   return (
     <aside className="flex w-[248px] shrink-0 flex-col gap-[8px] border-r border-ui-border bg-ui-chrome px-[10px] py-[12px]">
       {/* Empty areas drag the window; Tauri toggles maximize on double-click of a drag region. */}
-      {/* Same height as the top bar, so the pinned dots sit on one line in both layouts. */}
-      <div data-tauri-drag-region="deep" className="-mx-[10px] -mt-[12px] flex h-[54px] select-none shrink-0 items-center gap-[7px] px-[14px]">
+      {/* Reserve the same space for window controls as the main toolbar. */}
+      <div data-tauri-drag-region="deep" className="-mx-[10px] -mt-[12px] flex h-[56px] select-none shrink-0 items-center gap-[7px] px-[14px]">
         <WindowControlsSpace side="left" />
+        <img src={`/icon/${prefs.appearance.accent}.svg`} alt="" draggable={false} width={26} height={26} />
+        <span className="text-[16px] font-semibold tracking-[-0.02em]">TorrentX</span>
         <span className="flex-1 self-stretch" />
       </div>
-      <nav className="-mx-[2px] flex min-h-0 flex-1 flex-col gap-[4px] overflow-y-auto px-[2px]" aria-label={t("sidebar.tabs")}>
-        <div className={sectionLabel}>{t("sidebar.pinned")}</div>
+      <nav className="-mx-[2px] flex min-h-0 flex-1 flex-col gap-[2px] overflow-y-auto px-[2px]" aria-label={t("sidebar.tabs")}>
+        {pinned.length > 0 && <div className={sectionLabel}>{t("sidebar.pinned")}</div>}
         {render(pinned)}
-        <div className={sectionLabel}>{t("sidebar.smart")}</div>
+        {smart.length > 0 && <div className={sectionLabel}>{t("sidebar.smart")}</div>}
         {render(smart)}
         {groups.map((group) => {
           const open = !closedGroups.includes(group.name);
           return (
             <div key={group.name} className="flex flex-col gap-[2px]">
-              <button onClick={() => toggleGroup(group.name)} aria-expanded={open} className="flex w-full items-center gap-[6px] px-[8px] pb-[4px] pt-[8px] font-code text-[10px] tracking-[1.2px] text-ui-text-3 hover:text-ui-text-2">
+              <button onClick={() => toggleGroup(group.name)} aria-expanded={open} className="flex w-full items-center gap-[6px] px-[8px] pb-[4px] pt-[8px] text-[12px] font-semibold text-ui-text-3 hover:text-ui-text-2">
                 {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
                 <span className="flex-1 text-left">{group.name}</span>
               </button>
@@ -314,7 +316,7 @@ export function Sidebar({ tabs, activeId, counts, errors, lensCount, stats, onCr
         {render(adhoc)}
       </nav>
       <div className="flex flex-col gap-[6px]">
-        <button data-command="tab.new" onClick={onCreate} className={`${footButton} border-dashed border-ui-border text-ui-text-2 hover:border-ui-border-strong`}>
+        <button data-command="tab.new" onClick={onCreate} className={`${footButton} border-transparent text-ui-text-2 hover:bg-ui-surface-3`}>
           <Plus size={13} className="text-ui-text-3" />
           <span className="flex-1 text-left">{t("sidebar.newTab")}</span>
           <KeyCaps binding={newTabKey} tone="text-ui-text-3" />
@@ -328,7 +330,7 @@ export function Sidebar({ tabs, activeId, counts, errors, lensCount, stats, onCr
         )}
       </div>
       <div
-        className="flex items-center gap-[10px] px-[8px] pb-[2px] pt-[10px] font-code text-[10px] text-ui-text-2"
+        className="flex items-center gap-[10px] px-[8px] pb-[2px] pt-[10px] border-t border-ui-border text-[12px] tabular-nums text-ui-text-2"
         title={
           stats
             ? [

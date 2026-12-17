@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight, FileText, Folder, Funnel, Plus, TriangleAlert, X } from "lucide-react";
 import { api, type AddOptions, type Priority, type Settings, type Torrent } from "@torrentx/api-client";
 import { chips, evaluate, parse } from "@torrentx/query";
@@ -7,6 +7,7 @@ import { bytes, formatDate } from "../lib/format";
 import { removeChip } from "../lib/lens";
 import { fileRow, selectShown, sourceName, type AddSource } from "../lib/addFlow";
 import type { PreviewState } from "../lib/preview";
+import { Toggle } from "./Toggle";
 import { Chip } from "./Chip";
 import { keyLabel } from "../lib/keymap";
 import { BrowseButton } from "./FolderPicker";
@@ -19,7 +20,7 @@ interface AddFlowProps {
   library: Torrent[];
   settings: Settings | null;
   diskFree: number | null;
-  onAdded: (id: string, name: string) => void;
+  onAdded: (id: string, name: string, warning?: string) => void;
   onJump: (id: string) => void;
   /** Back to the input-only palette; nothing is added. */
   onCancel: () => void;
@@ -30,25 +31,6 @@ type Section = "files" | "trackers" | "options" | "advanced";
 const pill = "rounded-[7px] border border-ui-border px-[8px] py-[5px] text-[11px] text-ui-text-2 hover:text-ui-text disabled:opacity-40";
 const field = "rounded-[8px] border border-ui-border bg-ui-surface-2 font-code text-[11px] text-ui-text placeholder-ui-text-3 focus:border-ui-accent-line focus:outline-none";
 
-function Toggle({ on, label, onChange, hint }: { on: boolean; label: string; onChange?: (v: boolean) => void; hint?: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      disabled={!onChange}
-      title={hint}
-      onClick={() => onChange?.(!on)}
-      className={`flex items-center gap-[7px] rounded-[8px] border px-[9px] py-[6px] text-[11px] font-medium disabled:cursor-not-allowed disabled:opacity-40 ${on ? "border-ui-accent-line bg-ui-accent-soft text-ui-accent" : "border-ui-border bg-ui-surface-2 text-ui-text-2"}`}
-    >
-      <span className={`flex h-[13px] w-[22px] items-center rounded-full px-[2px] ${on ? "justify-end bg-ui-accent" : "bg-ui-surface-3"}`}>
-        <span className={`h-[9px] w-[9px] rounded-full ${on ? "bg-ui-bg" : "bg-ui-text-3"}`} />
-      </span>
-      {label}
-    </button>
-  );
-}
-
 /** The add flow inside the palette: preview, file choice and options, then add. */
 export function AddFlow({ source, state, canPreview, library, settings, diskFree, onAdded, onJump, onCancel }: AddFlowProps) {
   const { t, gate, caps, prefs } = useUi();
@@ -57,7 +39,10 @@ export function AddFlow({ source, state, canPreview, library, settings, diskFree
   const [section, setSection] = useState<Section>("files");
   const [savePath, setSavePath] = useState(defaultPath);
   const [subfolder, setSubfolder] = useState(dl?.createSubfolder ?? true);
-  const [start, setStart] = useState(dl?.startAutomatically ?? true);
+  const [startOverride, setStart] = useState<boolean>();
+  const start = startOverride ?? dl?.startAutomatically ?? true;
+  const defaultPaused = !start;
+  const submitting = useRef(false);
   const [priority, setPriority] = useState<Priority>(dl?.defaultPriority ?? "normal");
   const [tags, setTags] = useState<string[]>([]);
   const [tagDraft, setTagDraft] = useState<string | null>(null);
@@ -85,9 +70,11 @@ export function AddFlow({ source, state, canPreview, library, settings, diskFree
   const canAdd = !busy && !duplicate && (preview ? chosen.size > 0 : !canPreview || timedOut || !!state.error);
 
   const add = async (paused: boolean) => {
-    if (!canAdd) return;
+    if (!canAdd || submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     setError(null);
+    let addedId: string | undefined;
     try {
       const all = !preview || chosen.size === rows.length;
       const opts: AddOptions = {
@@ -98,6 +85,7 @@ export function AddFlow({ source, state, canPreview, library, settings, diskFree
         ...(!all && !skipHint && { wantedFiles: [...chosen] }),
       };
       const id = source.kind === "file" ? await api.addFile(source.file, opts) : await api.addUri(source.uri, opts);
+      addedId = id;
       if (tags.length > 0) await api.setTags(id, tags);
       if (!filePriorityHint) {
         for (const level of ["low", "high"] as Priority[]) {
@@ -107,20 +95,25 @@ export function AddFlow({ source, state, canPreview, library, settings, diskFree
       }
       onAdded(id, name);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      const message = e instanceof Error ? e.message : String(e);
+      // The transfer already exists if applying tags or file priorities failed. Never resubmit it.
+      if (addedId) return onAdded(addedId, name, t("addflow.partial", { error: message }));
+      setError(message);
+      submitting.current = false;
       setBusy(false);
     }
   };
 
-  // ⌘⏎ add & start · ⇧⏎ add paused · esc back to the plain palette.
+  // The default shortcut follows the switch. Shift+Enter always adds paused.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // The folder picker over the flow owns its keys.
       if (e.target instanceof Element && e.target.closest("[data-folder-picker]")) return;
-      if (e.key === "Escape") onCancel();
-      else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void add(false);
-      else if (e.key === "Enter" && e.shiftKey) void add(true);
-      else return;
+      if (e.key === "Escape") {
+        if (!submitting.current) onCancel();
+      } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey || e.shiftKey)) {
+        if (!e.repeat && !e.isComposing) void add(e.shiftKey || defaultPaused);
+      } else return;
       e.preventDefault();
       e.stopPropagation();
     };
@@ -239,9 +232,9 @@ export function AddFlow({ source, state, canPreview, library, settings, diskFree
       </label>
       {/* Drawn on the canvas, offered per torrent by no engine yet. */}
       <div className="flex flex-wrap gap-[10px]">
-        <Toggle on={false} label={t("addflow.sequential")} hint={notSupported} />
-        <Toggle on={false} label={t("addflow.skipCheck")} hint={notSupported} />
-        <Toggle on={false} label={t("addflow.topOfQueue")} hint={notSupported} />
+        <Toggle showLabel on={false} label={t("addflow.sequential")} hint={notSupported} />
+        <Toggle showLabel on={false} label={t("addflow.skipCheck")} hint={notSupported} />
+        <Toggle showLabel on={false} label={t("addflow.topOfQueue")} hint={notSupported} />
       </div>
     </div>
   ) : (
@@ -260,13 +253,13 @@ export function AddFlow({ source, state, canPreview, library, settings, diskFree
   );
 
   return (
-    <div className="flex min-h-0 flex-col overflow-y-auto">
+    <div className="flex min-h-0 flex-col overflow-y-auto [overflow-wrap:anywhere]" aria-busy={busy}>
       <div className="flex items-center gap-[14px] border-b border-ui-border px-[18px] py-[16px]">
         <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[10px] border border-ui-border bg-ui-surface-2 text-ui-text-2">
           {preview && preview.files.length > 1 ? <Folder size={20} /> : <FileText size={20} />}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
-          <span className="truncate text-[16px] font-semibold text-ui-text" title={name}>
+          <span className="truncate text-[16px] font-semibold text-ui-text" title={name} dir="auto">
             {name}
           </span>
           <span className="flex flex-wrap items-center gap-[10px]">
@@ -293,7 +286,7 @@ export function AddFlow({ source, state, canPreview, library, settings, diskFree
         </div>
       )}
       {preview && (
-        <div className="flex items-center gap-[4px] border-b border-ui-border px-[18px] pt-[10px]">
+        <div className="flex flex-wrap items-center gap-[4px] border-b border-ui-border px-[18px] pt-[10px]">
           {tab("files", t("add.files"), preview.files.length)}
           {tab("trackers", t("addflow.trackers"), preview.trackers.length)}
           {tab("options", t("addflow.options"))}
@@ -303,19 +296,20 @@ export function AddFlow({ source, state, canPreview, library, settings, diskFree
       )}
       {body}
       <div className="flex flex-col gap-[12px] border-t border-ui-border px-[18px] py-[14px]">
-        <div className="flex items-center gap-[10px]">
-          <label className={`${field} flex flex-1 items-center gap-[8px] px-[10px] py-[7px] focus-within:border-ui-accent-line`}>
-            <input className="min-w-0 flex-1 bg-transparent focus:outline-none" value={savePath} onChange={(e) => setSavePath(e.target.value)} placeholder={t("add.daemonDefault")} aria-label={t("add.saveLocation")} />
-            {diskFree !== null && savePath === defaultPath && <span className="shrink-0 text-[10px] text-ui-text-3">{t("status.free", { size: bytes(diskFree) })}</span>}
-          </label>
+        <div className="flex flex-wrap items-center gap-[10px]">
+          <label htmlFor="tx-save-path" className="basis-full text-[12px] text-ui-text-2">{t("add.saveLocation")}</label>
+          <div className={`${field} flex min-w-0 flex-auto basis-full items-center sm:basis-[240px] gap-[8px] px-[10px] py-[7px] focus-within:border-ui-accent-line`}>
+            <input id="tx-save-path" className="min-w-0 flex-1 bg-transparent focus:outline-none" value={savePath} title={savePath} onChange={(e) => setSavePath(e.target.value)} placeholder={t("add.daemonDefault")} />
+          </div>
+          {diskFree !== null && savePath === defaultPath && <span className="text-[11px] text-ui-text-3">{t("status.free", { size: bytes(diskFree) })}</span>}
           <BrowseButton className={pill} value={savePath || defaultPath} onPick={setSavePath} />
           <button type="button" className={pill} disabled={savePath === defaultPath} onClick={() => setSavePath(defaultPath)}>
             {t("addflow.default")}
           </button>
         </div>
         <div className="flex flex-wrap items-center gap-[10px]">
-          <Toggle on={start} label={t("addflow.start")} onChange={setStart} />
-          <Toggle on={subfolder} label={t("addflow.subfolder")} onChange={setSubfolder} />
+          <Toggle showLabel on={start} label={t("addflow.start")} onChange={busy ? undefined : setStart} />
+          <Toggle showLabel on={subfolder} label={t("addflow.subfolder")} onChange={setSubfolder} />
           <span className="h-[16px] w-px bg-ui-border" />
           <span className="font-code text-[10px] text-ui-text-3">{t("addflow.tags")}</span>
           {tags.map((tag) => (
@@ -332,23 +326,32 @@ export function AddFlow({ source, state, canPreview, library, settings, diskFree
           )}
         </div>
       </div>
-      <div className="flex items-center gap-[12px] border-t border-ui-border bg-ui-chrome-2 px-[18px] py-[12px]">
-        <span className="hidden font-code text-[10px] text-ui-text-3 md:block">{t("addflow.keys", { start: keyLabel("Mod+Enter"), paused: keyLabel("Shift+Enter") })}</span>
+      <div className="flex flex-wrap items-center justify-end gap-[8px] border-t border-ui-border bg-ui-chrome-2 px-[14px] py-[12px]">
+        <span className="hidden font-code text-[10px] text-ui-text-3 md:block">{start ? t("addflow.keys", { start: keyLabel("Mod+Enter"), paused: keyLabel("Shift+Enter") }) : `${keyLabel("Mod+Enter")} ${t("addflow.addPaused")}`}</span>
         {error && (
-          <span className="flex min-w-0 items-center gap-[6px] truncate text-[11px] text-ui-red" title={error}>
+          <span role="alert" className="flex min-w-0 basis-full items-center gap-[6px] text-[12px] text-ui-red">
             <X size={12} /> {error}
           </span>
         )}
-        <span className="flex-1" />
-        <button type="button" onClick={onCancel} className="rounded-[9px] border border-ui-border-strong px-[14px] py-[9px] text-[12px] font-medium text-ui-text-2 hover:text-ui-text">
+        <span className="hidden flex-1 sm:block" />
+        <button type="button" onClick={onCancel} disabled={busy} className="rounded-[9px] border border-ui-border-strong px-[14px] py-[9px] text-[12px] font-medium text-ui-text-2 hover:text-ui-text">
           {t("common.cancel")}
         </button>
-        <button type="button" disabled={!canAdd} onClick={() => void add(true)} className="rounded-[9px] border border-ui-border-strong bg-ui-surface-2 px-[14px] py-[9px] text-[12px] font-medium text-ui-text disabled:opacity-40">
-          {timedOut && !preview ? t("addflow.addAnywayPaused") : t("addflow.addPaused")}
-        </button>
-        <button type="button" disabled={!canAdd} onClick={() => void add(false)} className="flex items-center gap-[7px] rounded-[9px] bg-ui-accent px-[16px] py-[9px] text-[12px] font-semibold text-ui-bg hover:opacity-90 disabled:opacity-40">
-          {timedOut && !preview ? t("addflow.addAnyway") : t("addflow.addStart")}
-        </button>
+        {[!defaultPaused, defaultPaused].map((paused) => (
+          <button
+            key={String(paused)}
+            type="button"
+            disabled={!canAdd}
+            onClick={() => void add(paused)}
+            className={`rounded-[9px] px-[12px] py-[9px] text-[12px] disabled:opacity-40 ${paused === defaultPaused
+              ? "bg-ui-accent font-semibold text-ui-bg hover:opacity-90"
+              : "border border-ui-border-strong bg-ui-surface-2 font-medium text-ui-text"}`}
+          >
+            {paused
+              ? t(timedOut && !preview ? "addflow.addAnywayPaused" : "addflow.addPaused")
+              : t(timedOut && !preview ? "addflow.addAnyway" : "addflow.addStart")}
+          </button>
+        ))}
       </div>
     </div>
   );

@@ -1,10 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from "react";
 import { Edit3, FolderInput, Maximize2, X } from "lucide-react";
 import { api, ApiError, type Health, type Tab, type TabPatch, type Torrent } from "@torrentx/api-client";
-import { compare, evaluate, parse, sortKeys, type SortKey } from "@torrentx/query";
+import { evaluate, parse, sortKeys } from "@torrentx/query";
 import { DEFAULT_PREFS, makeUi, UiContext } from "../lib/context";
 import { useCapabilities, useSettings, useStats, useTabs, useTorrents } from "../lib/hooks";
-import { canonical, clickSort, combine, combinedQuery, fuzzyNode, hasLens, NO_LENS, predicateCount, scopeOf, sections, type Lens } from "../lib/lens";
+import { canonical, clickSort, combine, combinedQuery, fuzzyNode, hasLens, NO_LENS, predicateCount, scopeOf, sections, torrentMatches, visibleSelection, type Lens } from "../lib/lens";
 import { COMMAND_FOR_ACTION, COMMANDS, type Handler, type Handlers, type TorrentAction } from "../lib/commands";
 import { commandFor, IS_MAC, useKeymap } from "../lib/keymap";
 import { useBrowserNotifications } from "../lib/notify";
@@ -35,8 +35,6 @@ import { TagPicker } from "./TagPicker";
 import { Login } from "./Login";
 import { Palette } from "./Palette";
 import { ShortcutSheet } from "./ShortcutSheet";
-
-const NEWEST_FIRST: SortKey = { field: "added", desc: true };
 
 // Loaded on first use: the list view ships without the detail page, player and settings code.
 /** Matches `.animate-sink-out` in apps/web/src/index.css. */
@@ -152,10 +150,10 @@ export function App() {
     setFilterCollapsedState(collapsed);
   };
   // Selection (many rows), the keyboard row cursor, and the torrent whose details are open.
-  const [selection, setSelection] = useState<string[]>([]);
+  const [picked, setSelection] = useState<string[]>([]);
   // Selection mode: the bar over the list is open and clicks pick rows instead of opening them.
   const [selectMode, setSelectMode] = useState(false);
-  const [cursor, setCursor] = useState<string | null>(null);
+  const [cursorId, setCursor] = useState<string | null>(null);
   /** The pane under the list (its section), or null when closed. It shows the cursor row, so ↑/↓ move it. */
   const [pane, setPane] = useState<Section | null>(null);
   /** The row menu: where, and the torrents it acts on. */
@@ -226,9 +224,8 @@ export function App() {
   useBrowserNotifications(torrents.data, prefs.notifications, t);
   const updates = useUpdateCheck(prefs.checkForUpdates && !needsLogin, health?.version);
 
-  const tErr = torrents.error;
-  const engineError =
-    tErr && (tErr.kind === "engine_unavailable" || tErr.kind === "network") ? tErr.message : null;
+  // Only a successful list response can establish an empty library.
+  const engineError = torrents.error ? torrents.error.message.trim() || t("list.loadFailed") : null;
   const list = useMemo(() => (engineError ? [] : (torrents.data ?? [])), [engineError, torrents.data]);
   const tabList = tabs.data?.tabs ?? NO_TABS;
 
@@ -255,19 +252,11 @@ export function App() {
   const tabAst = scopeParsed ? scopeParsed.ast : tabParsed.ast;
   const fuzzy = useMemo(() => fuzzyNode(lens.fuzzy), [lens.fuzzy]);
   const lensAst = useMemo(() => parse(lens.query).ast, [lens.query]);
-  const order = useMemo(
-    // Without a `sort:` the newest torrent comes first; an explicit sort keeps it as the tie-break.
-    () => [...(lensAst ? sortKeys(lensAst) : []), ...(tabAst ? sortKeys(tabAst) : []), NEWEST_FIRST],
-    [lensAst, tabAst],
+  const { matches: visible, sort } = useMemo(
+    () => torrentMatches(list, tabAst, lensAst, fuzzy),
+    [list, tabAst, lensAst, fuzzy],
   );
-  // The one evaluation the list, the status bar and the sidebar counts agree on.
-  const visible = useMemo(() => {
-    if (!tabAst) return [];
-    const now = Date.now() / 1000;
-    const nodes = [tabAst, fuzzy, lensAst].filter((node) => node !== null);
-    return list.filter((row) => nodes.every((node) => evaluate(node, row, now))).sort(compare(order));
-  }, [list, tabAst, fuzzy, lensAst, order]);
-  const lensCount = hasLens(lens) ? predicateCount(scopeOf(lens, activeTab?.query ?? "")) + predicateCount(lens.query) : null;
+  const lensCount = hasLens(lens) ? predicateCount(scopeOf(lens, activeTab?.query ?? "")) + predicateCount(lens.query) + (fuzzy ? 1 : 0) : null;
   const inTab = (activeTab && counts[activeTab.id]) ?? list.length;
   const tabLabel = (tab: Tab) => tab.name || tab.query || t("tabs.untitled");
   const values = useMemo(
@@ -417,8 +406,18 @@ export function App() {
 
   // ---- commands: one handler per registry entry ---------------------------------------------
 
+  // Scope commands immediately, then forget hidden IDs so clearing a filter cannot reselect them.
+  const { visibleIds, selection, cursor } = useMemo(
+    () => visibleSelection(visible, picked, cursorId),
+    [visible, picked, cursorId],
+  );
+  useEffect(() => {
+    if (selection.length !== picked.length) setSelection(selection);
+    if (cursorId && !cursor) setCursor(null);
+    if (rowMenu && rowMenu.ids.some((id) => !visibleIds.has(id))) closeRowMenu();
+  }, [selection, picked, cursorId, cursor, rowMenu, visibleIds, closeRowMenu]);
   const selectedSet = useMemo(() => new Set(selection), [selection]);
-  const selected = useMemo(() => list.filter((row) => selectedSet.has(row.id)), [list, selectedSet]);
+  const selected = useMemo(() => visible.filter((row) => selectedSet.has(row.id)), [visible, selectedSet]);
   // Sidebar order (pinned, smart, groups, ad-hoc): what ⌘1…9 and next/previous walk.
   const sidebarOrder = useMemo(() => {
     const s = sections(tabList);
@@ -499,6 +498,7 @@ export function App() {
   };
   const notPaused = (rows: Torrent[]) => rows.filter((row) => !isStopped(row));
   const paused = (rows: Torrent[]) => rows.filter(isStopped);
+  const pausedCount = useMemo(() => visible.filter(isStopped).length, [visible]);
   const handler = (run: Handler["run"], disabled?: string | null): Handler => ({ run, disabled });
   const handlers: Handlers = {
     "palette.open": handler(() => setPalette({ input: "" })),
@@ -672,6 +672,7 @@ export function App() {
     else navigate(tabId);
   };
   const applyFromPalette = (next: Lens, inAll: boolean) => {
+    setBuilderOpen(false);
     if (inAll && tabId !== ALL_TAB) {
       onSwitch.current = { snapshot: true, next };
       navigate(ALL_TAB);
@@ -766,6 +767,10 @@ export function App() {
             }
             title={activeTab ? tabLabel(activeTab) : ""}
             onOpenPalette={() => setPalette({ input: "" })}
+            onAdd={pageView ? undefined : () => handlers["torrent.add"].run()}
+            matchCount={visible.length}
+            pauseCount={visible.length - pausedCount}
+            resumeCount={pausedCount}
             onPauseAll={pageView ? undefined : () => handlers["tab.pauseAll"].run()}
             onResumeAll={pageView ? undefined : () => handlers["tab.resumeAll"].run()}
             lensCount={lensCount}
@@ -897,7 +902,7 @@ export function App() {
             lensAst={lensAst}
             lens={lens}
             onLens={setLens}
-            sort={order[0]}
+            sort={sort}
             onSort={(field) => setLens({ ...lens, query: clickSort(lens.query, tabAst ? sortKeys(tabAst) : [], field) })}
             compact={compact}
             columns={columns}
@@ -922,10 +927,11 @@ export function App() {
               setRowMenu({ x, y, ids });
             }}
             engineError={engineError}
+            onRetry={torrents.reload}
             onOpenSettings={() => openSettingsPage("engine")}
           />
           {rowMenu && (() => {
-            const targets = list.filter((row) => rowMenu.ids.includes(row.id));
+            const targets = visible.filter((row) => rowMenu.ids.includes(row.id));
             return targets.length === 0 ? null : (
               <RowMenu
                 x={rowMenu.x}
@@ -1019,9 +1025,9 @@ export function App() {
             initialAdd={palette.add}
             settings={settings.data}
             diskFree={stats.data?.diskFree ?? null}
-            onAdded={(_id, name) => {
+            onAdded={(_id, name, warning) => {
               refresh();
-              setNotice(t("addflow.added", { name }));
+              setNotice([t("addflow.added", { name }), warning].filter(Boolean).join(" "));
             }}
             tabs={tabList}
             counts={counts}
@@ -1065,9 +1071,9 @@ export function App() {
             torrents={removing.torrents}
             deleteData={removing.erase}
             onClose={() => setRemoving(null)}
-            onRemoved={(restorable) => {
+            onRemoved={(restorable, completed) => {
               setRemoved(restorable);
-              const gone = new Set(removing.torrents.map((row) => row.id));
+              const gone = new Set(completed.map((row) => row.id));
               setSelection((current) => current.filter((id) => !gone.has(id)));
               if (detailView && gone.has(detailView.id)) navigate(tabId, true);
               setRemoving(null);

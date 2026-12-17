@@ -159,14 +159,14 @@ export function SettingsPage(props: SettingsPageProps) {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 max-md:flex-col">
+    <div className="flex min-h-0 flex-1 border-t border-ui-border bg-ui-chrome-2 max-md:flex-col">
       <nav className="flex w-[214px] shrink-0 flex-col gap-[2px] overflow-y-auto border-r border-ui-border bg-ui-chrome px-[10px] py-[12px] max-md:w-full max-md:flex-row max-md:overflow-x-auto max-md:border-b max-md:border-r-0 max-md:py-[8px]" aria-label={t("set.title")}>
         {SETTINGS_SECTIONS.map((id) => (
           <button
             key={id}
             onClick={() => onSection(id)}
             aria-current={id === section ? "page" : undefined}
-            className={`flex w-full items-center gap-[9px] rounded-[8px] border px-[10px] py-[8px] text-left text-[12.5px] max-md:w-auto max-md:shrink-0 max-md:whitespace-nowrap ${id === section ? "border-ui-border bg-ui-surface font-semibold text-ui-text" : "border-transparent text-ui-text-2 hover:bg-ui-surface-2 hover:text-ui-text"}`}
+            className={`flex w-full items-center gap-[9px] rounded-[8px] border px-[10px] py-[8px] text-left text-[12.5px] max-md:w-auto max-md:shrink-0 max-md:whitespace-nowrap ${id === section ? "border-transparent bg-ui-accent-soft font-semibold text-ui-accent" : "border-transparent text-ui-text-2 hover:bg-ui-surface-3 hover:text-ui-text"}`}
           >
             <span className={id === section ? "text-ui-accent" : "text-ui-text-3"}>{ICONS[id]}</span>
             {t(`set.section.${id}`)}
@@ -181,7 +181,7 @@ export function SettingsPage(props: SettingsPageProps) {
           <span className="font-code text-[10px] leading-[13px] text-ui-text-3">{t("set.engine.capsNote")}</span>
         </div>
       </nav>
-      <div ref={body} className="flex min-w-0 flex-1 flex-col gap-[14px] overflow-y-auto px-[12px] py-[16px] md:px-[26px]">
+      <div ref={body} className="flex min-w-0 flex-1 flex-col gap-[22px] overflow-y-auto px-[12px] py-[18px] md:px-[26px] [&>*]:mx-auto [&>*]:w-full [&>*]:max-w-[800px]">
         {Object.keys(store.restart).length > 0 && !later && (
           <RestartBanner
             changes={store.restart}

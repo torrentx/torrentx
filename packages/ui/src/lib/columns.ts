@@ -18,19 +18,19 @@ export const SORT_FIELD: Record<Column, Field> = {
 
 // Shared by the list header and the rows so both always show the same, aligned columns (widths from
 // the `Row / Torrent` canvas component). Fixed columns never shrink or wrap; lower-priority ones hide
-// on narrow windows.
+// when the list gets narrower, including when a sidebar takes up space.
 const FIXED = "shrink-0 whitespace-nowrap";
 export const COLUMNS: Record<Column, string> = {
   name: "flex-1 min-w-0 text-left",
-  size: `hidden md:block w-[70px] text-right ${FIXED}`,
-  progress: `w-[120px] ${FIXED}`,
-  down: `hidden sm:block w-[88px] text-right ${FIXED}`,
-  up: `hidden sm:block w-[88px] text-right ${FIXED}`,
-  peers: `hidden lg:block w-[46px] text-right ${FIXED}`,
-  ratio: `hidden lg:block w-[50px] text-right ${FIXED}`,
-  state: `hidden sm:block w-[86px] text-left ${FIXED}`,
-  tags: `hidden xl:block w-[110px] text-left ${FIXED}`,
-  tracker: `hidden xl:block w-[92px] text-right ${FIXED}`,
+  size: `hidden [@container(min-width:768px)]:block w-[70px] text-right ${FIXED}`,
+  progress: `w-[94px] [@container(min-width:390px)]:w-[120px] ${FIXED}`,
+  down: `hidden [@container(min-width:640px)]:block w-[88px] text-right ${FIXED}`,
+  up: `hidden [@container(min-width:640px)]:block w-[88px] text-right ${FIXED}`,
+  peers: `hidden [@container(min-width:900px)]:block w-[46px] text-right ${FIXED}`,
+  ratio: `hidden [@container(min-width:900px)]:block w-[50px] text-right ${FIXED}`,
+  state: `hidden [@container(min-width:640px)]:block w-[86px] text-left ${FIXED}`,
+  tags: `hidden [@container(min-width:1000px)]:flex w-[110px] text-left ${FIXED}`,
+  tracker: `hidden [@container(min-width:1120px)]:block w-[140px] text-right ${FIXED}`,
 };
 
 /** The default left-to-right order. */

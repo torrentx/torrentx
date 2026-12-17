@@ -4,25 +4,24 @@
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ui-bg: 14 17 16;
-  --ui-chrome: 20 24 23;
-  --ui-chrome-2: 26 32 30;
-  --ui-surface: 21 26 24;
-  --ui-surface-2: 28 35 33;
-  --ui-surface-3: 36 45 41;
-  --ui-border: 35 43 40;
-  --ui-border-strong: 54 66 61;
-  --ui-text: 230 239 233;
-  /* text-3 clears 4.5:1 on every surface (5.1:1 on surface-2); text-2 stays a step above it. */
-  --ui-text-2: 172 189 180;
-  --ui-text-3: 133 150 141;
+  --ui-bg: 26 26 28;
+  --ui-chrome: 34 34 37;
+  --ui-chrome-2: 30 30 33;
+  --ui-surface: 38 38 41;
+  --ui-surface-2: 47 47 51;
+  --ui-surface-3: 59 59 64;
+  --ui-border: 54 54 59;
+  --ui-border-strong: 79 79 85;
+  --ui-text: 245 245 247;
+  --ui-text-2: 204 204 210;
+  --ui-text-3: 171 171 179;
   --ui-amber: 227 179 65;
   --ui-amber-soft: 51 40 15;
   --ui-cyan: 69 200 216;
   --ui-cyan-soft: 14 44 49;
-  --ui-red: 255 110 96;
+  --ui-red: 255 129 116;
   --ui-red-soft: 51 23 21;
-  --ui-violet: 176 124 240;
+  --ui-violet: 193 146 255;
   --ui-violet-soft: 42 29 61;
   /* Fixed state colours: green = downloading / incoming / healthy, whatever accent the user picks. */
   --ui-green: 63 224 127;
@@ -34,28 +33,28 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --ui-bg: 242 244 243;
-  --ui-chrome: 232 235 233;
-  --ui-chrome-2: 223 227 225;
+  --ui-bg: 255 255 255;
+  --ui-chrome: 244 244 247;
+  --ui-chrome-2: 249 249 251;
   --ui-surface: 255 255 255;
-  --ui-surface-2: 241 244 242;
-  --ui-surface-3: 228 233 230;
-  --ui-border: 220 225 222;
-  --ui-border-strong: 191 199 194;
-  --ui-text: 15 20 19;
-  --ui-text-2: 62 71 67;
-  --ui-text-3: 90 100 94; /* 4.7:1 on chrome-2, the darkest light surface */
-  --ui-amber: 138 96 0;
+  --ui-surface-2: 241 241 244;
+  --ui-surface-3: 227 227 232;
+  --ui-border: 228 228 233;
+  --ui-border-strong: 202 202 208;
+  --ui-text: 29 29 31;
+  --ui-text-2: 70 70 76;
+  --ui-text-3: 96 96 104;
+  --ui-amber: 134 92 0;
   --ui-amber-soft: 251 239 210;
-  --ui-cyan: 11 115 131;
+  --ui-cyan: 10 111 126;
   --ui-cyan-soft: 214 241 245;
-  --ui-red: 194 45 30;
+  --ui-red: 190 43 29;
   --ui-red-soft: 251 226 223;
   --ui-violet: 107 54 174;
   --ui-violet-soft: 237 226 250;
-  --ui-green: 6 118 56;
+  --ui-green: 6 115 56;
   --ui-green-soft: 220 243 227;
-  --ui-accent: 6 118 56;
+  --ui-accent: 6 115 56;
   --ui-accent-soft: 220 243 227;
   --ui-accent-line: 158 215 179;
 }
@@ -69,7 +68,7 @@
 
 :root[data-theme="light"][data-accent="cyan"],
 :root[data-theme="light"] [data-accent="cyan"] {
-  --ui-accent: 11 115 131;
+  --ui-accent: 10 111 126;
   --ui-accent-soft: 214 241 245;
   --ui-accent-line: 143 208 218;
 }
@@ -83,14 +82,14 @@
 
 :root[data-theme="light"][data-accent="amber"],
 :root[data-theme="light"] [data-accent="amber"] {
-  --ui-accent: 138 96 0;
+  --ui-accent: 134 92 0;
   --ui-accent-soft: 251 239 210;
   --ui-accent-line: 226 194 120;
 }
 
 :root[data-accent="violet"],
 [data-accent="violet"] {
-  --ui-accent: 176 124 240;
+  --ui-accent: 193 146 255;
   --ui-accent-soft: 42 29 61;
   --ui-accent-line: 84 57 122;
 }
@@ -110,9 +109,20 @@
 }
 
 :root[data-theme="light"] [data-accent="green"] {
-  --ui-accent: 6 118 56;
+  --ui-accent: 6 115 56;
   --ui-accent-soft: 220 243 227;
   --ui-accent-line: 158 215 179;
+}
+
+:root {
+  accent-color: rgb(var(--ui-accent));
+  caret-color: rgb(var(--ui-accent));
+  scrollbar-color: rgb(var(--ui-text-3) / 0.55) transparent;
+}
+
+::selection {
+  color: rgb(var(--ui-text));
+  background: rgb(var(--ui-accent) / 0.24);
 }
 
 /* Reduced motion: entrances keep their fade but lose movement and scale; progress stops gliding. */
@@ -144,10 +154,10 @@
 @media (prefers-contrast: more) {
   :root,
   :root[data-theme="dark"] {
-    --ui-border: 110 126 118;
+    --ui-border: 124 140 132;
     --ui-border-strong: 140 156 148;
     --ui-text-2: 210 222 215;
-    --ui-text-3: 185 200 192;
+    --ui-text-3: 198 212 205;
   }
   :root[data-theme="light"] {
     --ui-border: 118 128 122;

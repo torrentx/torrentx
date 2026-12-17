@@ -2,6 +2,7 @@ import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEven
 import { AlertTriangle, Check, FilePlus, Funnel, FunnelX, Inbox, Link2, LoaderCircle, Search, TriangleAlert, Undo2, Columns3Cog } from "lucide-react";
 import type { Torrent } from "@torrentx/api-client";
 import { chips, evaluate, type Field, type Node, type ParseError, type SortKey } from "@torrentx/query";
+import { usePointerDrag } from "../lib/usePointerDrag";
 import { useUi } from "../lib/context";
 import { useActivity } from "../lib/hooks";
 import { bytes } from "../lib/format";
@@ -57,11 +58,12 @@ interface TorrentListProps {
   /** The row menu (right click or ⋯) for a row, at a point. */
   onRowMenu: (id: string, x: number, y: number) => void;
   engineError: string | null;
+  onRetry: () => Promise<void>;
   onOpenSettings: () => void;
 }
 
-const button = "flex items-center gap-[7px] rounded-[9px] border px-[13px] py-[9px] text-[12px]";
-const secondary = `${button} border-ui-border-strong bg-ui-surface-2 font-medium text-ui-text hover:border-ui-text-3`;
+const button = "flex items-center gap-[7px] rounded-full border px-[14px] py-[9px] text-[13px]";
+const secondary = `${button} border-transparent bg-ui-surface-2 font-medium text-ui-text hover:bg-ui-surface-3`;
 const primary = `${button} border-ui-accent bg-ui-accent font-semibold text-ui-bg hover:opacity-90`;
 
 /** The first key of a registered command, drawn as key caps. */
@@ -72,10 +74,10 @@ function CommandKeys({ id, tone }: { id: string; tone: string }) {
 
 function EmptyFrame({ icon, title, sub, children }: { icon: ReactNode; title: string; sub?: string; children?: ReactNode }) {
   return (
-    <div className="flex w-full flex-col items-center gap-[16px] px-[40px] py-[70px]">
-      <div className="flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-[16px] border border-ui-border bg-ui-surface-2 text-ui-text-2">{icon}</div>
-      <div className="text-[17px] font-semibold text-ui-text">{title}</div>
-      {sub && <p className="max-w-[460px] text-center text-[12px] leading-[18px] text-ui-text-2">{sub}</p>}
+    <div className="flex w-full flex-col items-center gap-[14px] px-[16px] py-[48px] sm:px-[40px] sm:py-[70px]">
+      <div className="flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-[16px] bg-ui-surface-2 text-ui-text-2">{icon}</div>
+      <div className="text-center text-[19px] font-semibold tracking-[-0.02em] text-ui-text">{title}</div>
+      {sub && <p className="max-w-[420px] text-center text-[13px] leading-[20px] text-ui-text-2">{sub}</p>}
       {children}
     </div>
   );
@@ -109,7 +111,7 @@ function ZeroResults(props: TorrentListProps) {
       <EmptyFrame icon={<Inbox size={24} />} title={t("list.empty")} sub={t("list.emptySub")}>
         <div className="flex flex-wrap items-center justify-center gap-[8px]">
           <button type="button" data-command="torrent.add" onClick={onAdd} className={primary}>
-            <FilePlus size={14} /> {t("list.addFile")} <CommandKeys id="torrent.add" tone="text-ui-bg/70" />
+            <FilePlus size={14} /> {t("list.addFile")} <CommandKeys id="torrent.add" tone="text-ui-bg" />
           </button>
           <button type="button" data-command="palette.open" onClick={onPaste} className={secondary}>
             <Link2 size={14} /> {t("list.pasteMagnet")}
@@ -208,46 +210,38 @@ function ZeroResults(props: TorrentListProps) {
 
 export function TorrentList(props: TorrentListProps) {
   const { torrents, all, sort, onSort, compact, selection, cursor, onRowClick, onRowOpen, onListKey, onAction, onRowMenu, engineError, onOpenSettings, columns, onColumns, widths, onWidths, columnsOpen, onColumnsOpen } = props;
+  const [retrying, setRetrying] = useState(false);
   const headerRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   // While dragging a column border: the column's box in the list (shaded through the rows) and its width.
   const [guide, setGuide] = useState<{ left: number; width: number } | null>(null);
   const cellOf = (column: Column) => headerRef.current?.querySelector<HTMLElement>(`[data-col="${column}"]`);
-  const startResize = (e: ReactPointerEvent, column: Column) => {
+  const capture = usePointerDrag();
+  const startResize = (e: ReactPointerEvent<HTMLSpanElement>, column: Column) => {
     const cell = cellOf(column);
     if (!cell) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const handle = e.currentTarget as HTMLElement;
-    handle.setPointerCapture(e.pointerId);
-    const startX = e.clientX;
-    const start = cell.offsetWidth;
-    const nameNow = cellOf("name")?.offsetWidth ?? 0;
-    const show = () => {
-      const box = cell.getBoundingClientRect();
-      setGuide({ left: box.left - (rootRef.current?.getBoundingClientRect().left ?? 0), width: Math.round(box.width) });
-    };
-    show();
-    let done = false;
-    const move = (ev: PointerEvent) => {
-      // The button came up outside the window, where no pointerup reaches us.
-      if (ev.buttons === 0) return up();
-      onWidths(resizeColumn(widths, column, start + ev.clientX - startX, nameNow));
-      requestAnimationFrame(() => !done && show());
-    };
-    // Any way the drag can end: release, cancel, capture lost, or the window losing focus.
-    const ends = ["pointerup", "pointercancel", "lostpointercapture"] as const;
-    const up = () => {
-      if (done) return;
-      done = true;
-      setGuide(null);
-      handle.removeEventListener("pointermove", move);
-      for (const type of ends) handle.removeEventListener(type, up);
-      window.removeEventListener("blur", up);
-    };
-    handle.addEventListener("pointermove", move);
-    for (const type of ends) handle.addEventListener(type, up);
-    window.addEventListener("blur", up);
+    capture(e, () => {
+      const startX = e.clientX;
+      const start = cell.offsetWidth;
+      const nameNow = cellOf("name")?.offsetWidth ?? 0;
+      let frame = 0;
+      const show = () => {
+        const box = cell.getBoundingClientRect();
+        setGuide({ left: box.left - (rootRef.current?.getBoundingClientRect().left ?? 0), width: Math.round(box.width) });
+      };
+      show();
+      return {
+        move: (event) => {
+          onWidths(resizeColumn(widths, column, start + event.clientX - startX, nameNow));
+          cancelAnimationFrame(frame);
+          frame = requestAnimationFrame(show);
+        },
+        end: () => {
+          cancelAnimationFrame(frame);
+          setGuide(null);
+        },
+      };
+    });
   };
   // Double-click: the default width; for `name`, filling again.
   const resetWidth = (column: Column) => onWidths(Object.fromEntries(Object.entries(widths).filter(([c]) => c !== column)));
@@ -255,23 +249,35 @@ export function TorrentList(props: TorrentListProps) {
   const activity = useActivity(all);
 
   return (
-    <div ref={rootRef} className="relative flex min-h-0 flex-1 flex-col">
+    <div ref={rootRef} className="relative flex min-h-0 flex-1 flex-col [container-type:inline-size]">
       {guide && (
         <div aria-hidden className="pointer-events-none absolute inset-y-0 z-20 border-x border-ui-accent bg-ui-accent/[0.12]" style={{ left: guide.left, width: guide.width }}>
           <span className="absolute -right-px top-[4px] translate-x-full whitespace-nowrap rounded-r-[4px] bg-ui-accent px-[5px] py-[1px] font-code text-[10px] text-ui-bg">{guide.width}px</span>
         </div>
       )}
       {engineError && (
-        <div className="flex items-center gap-[10px] border-b border-ui-border bg-ui-red-soft px-[16px] py-[8px] text-[12px] text-ui-red">
+        <div className="flex flex-wrap items-center gap-[10px] border-b border-ui-border bg-ui-red-soft px-[16px] py-[8px] text-[12px] text-ui-red">
           <AlertTriangle size={14} className="shrink-0" />
-          <span className="flex-1 break-all">{engineError}</span>
+          <span role="alert" className="min-w-0 flex-auto basis-[220px] break-words">
+            {t("list.loadFailed")} {engineError !== t("list.loadFailed") && engineError}
+          </span>
+          <button
+            disabled={retrying}
+            onClick={async () => {
+              setRetrying(true);
+              try { await props.onRetry(); } finally { setRetrying(false); }
+            }}
+            className="underline disabled:opacity-50"
+          >
+            {t(retrying ? "list.loading" : "list.retry")}
+          </button>
           <button onClick={onOpenSettings} className="underline">
             {t("list.openSettings")}
           </button>
         </div>
       )}
-      <div ref={headerRef} className="group/head relative flex shrink-0 items-center gap-[10px] border-b border-ui-border-strong px-[16px] py-[9px] font-code text-[10px] tracking-[1px] text-ui-text-3">
-        <span className="w-[7px] shrink-0" />
+      <div ref={headerRef} className="group/head relative flex shrink-0 items-center gap-[10px] border-y border-ui-border bg-ui-chrome-2 px-[16px] py-[8px] text-[11px] font-semibold text-ui-text-3">
+        <span className="w-[7px] shrink-0 [@container(min-width:640px)]:hidden" />
         {columns.map((id) => (
           // Headers hold no sort state: a click only edits the `sort:` chip.
           <button
@@ -279,7 +285,7 @@ export function TorrentList(props: TorrentListProps) {
             data-col={id}
             onClick={() => onSort(SORT_FIELD[id])}
             style={widthStyle(id, widths)}
-            className={`${COLUMNS[id]} relative uppercase hover:text-ui-text-2 ${sort?.field === SORT_FIELD[id] ? "text-ui-cyan" : ""}`}
+            className={`${COLUMNS[id]} relative hover:text-ui-text ${sort?.field === SORT_FIELD[id] ? "text-ui-accent" : ""}`}
           >
             {t(`list.col.${id}`)}
             {sort?.field === SORT_FIELD[id] && (sort.desc ? " ↓" : " ↑")}
@@ -294,10 +300,10 @@ export function TorrentList(props: TorrentListProps) {
                   e.stopPropagation();
                   resetWidth(id);
                 }}
-                className="group/grip absolute -right-[10px] top-[-9px] bottom-[-9px] z-10 flex w-[10px] cursor-col-resize justify-center"
+                className="group/grip absolute -right-[10px] top-[-9px] bottom-[-9px] z-10 flex w-[10px] touch-none cursor-col-resize justify-center"
               >
                 {/* Always drawn so the borders are findable; brighter under the pointer, accent while dragging. */}
-                <span className="my-[6px] w-px rounded-full bg-ui-border-strong group-hover/grip:w-[2px] group-hover/grip:bg-ui-text-3 group-active/grip:bg-ui-accent" />
+                <span className="my-[9px] w-px rounded-full bg-ui-border group-hover/head:bg-ui-border-strong group-hover/grip:w-[2px] group-hover/grip:bg-ui-text-3 group-active/grip:bg-ui-accent" />
               </span>
           </button>
         ))}

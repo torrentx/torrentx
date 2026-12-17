@@ -41,7 +41,7 @@ export function SelectionBar({ count, allPaused, handlers, onClear }: SelectionB
         <span className="flex-1 text-ui-text-3">{t("select.hint")}</span>
       ) : (
         <>
-          <span className="shrink-0 font-code font-semibold text-ui-accent">{t("select.count", { n: count })}</span>
+          <span role="status" className="shrink-0 font-code font-semibold text-ui-accent">{t("select.count", { n: count })}</span>
           <span className="h-[16px] w-px bg-ui-border" />
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-[2px]">
             {button(allPaused ? "resume" : "pause")}

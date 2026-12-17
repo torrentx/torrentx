@@ -17,12 +17,14 @@ export function useDialogFocus(panel: RefObject<HTMLElement | null>) {
   }, [panel]);
 
   return (e: KeyboardEvent) => {
-    if (e.key !== "Tab" || !panel.current) return;
-    const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    if (e.defaultPrevented || e.key !== "Tab" || !panel.current || !panel.current.contains(e.target as Node)) return;
+    const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+      (el) => el.tabIndex >= 0 && el.getClientRects().length > 0 && !el.closest("[inert]"),
+    );
     if (items.length === 0) return e.preventDefault();
     const first = items[0];
     const last = items[items.length - 1];
-    if (e.shiftKey && (document.activeElement === first || !panel.current.contains(document.activeElement))) {
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) {
       e.preventDefault();
       last.focus();
     } else if (!e.shiftKey && document.activeElement === last) {

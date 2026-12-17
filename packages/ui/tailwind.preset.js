@@ -35,7 +35,7 @@ export default {
         ui: Object.fromEntries(UI.map((name) => [name, `rgb(var(--ui-${name}) / <alpha-value>)`])),
       },
       fontFamily: {
-        ui: ['"Inter Variable"', "Inter", "system-ui", "sans-serif"],
+        ui: ["-apple-system", "BlinkMacSystemFont", '"Inter Variable"', "Inter", "system-ui", "sans-serif"],
         code: ['"JetBrains Mono Variable"', '"JetBrains Mono"', "ui-monospace", "monospace"],
       },
       // Entrances only: overlays arrive from their anchor and leave at once (exits are faster than entrances).

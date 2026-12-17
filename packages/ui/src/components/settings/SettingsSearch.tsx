@@ -39,8 +39,8 @@ export function SettingsSearch({ onPick }: { onPick: (hit: RowHit) => void }) {
     input.current?.blur();
   };
   return (
-    <div className="relative w-[150px] shrink-0 sm:w-[230px]">
-      <label className="flex items-center gap-[7px] rounded-[8px] border border-ui-border bg-ui-surface-2 px-[10px] py-[7px] focus-within:border-ui-accent">
+    <div className="relative w-[140px] shrink-0 sm:w-[210px] lg:w-[230px]">
+      <label className="flex items-center gap-[7px] rounded-full border border-transparent bg-ui-surface-2 px-[12px] py-[8px] focus-within:border-ui-accent">
         <Search size={13} className="shrink-0 text-ui-text-3" />
         <input
           ref={input}

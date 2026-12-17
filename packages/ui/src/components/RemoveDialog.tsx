@@ -17,36 +17,46 @@ interface RemoveDialogProps {
   deleteData?: boolean;
   onClose: () => void;
   /** `restorable` lists the removed torrents that can be added back; empty when their data was deleted. */
-  onRemoved: (restorable: Restorable[]) => void;
+  onRemoved: (restorable: Restorable[], removed: Torrent[]) => void;
 }
 
 const joinPath = (dir: string, name: string) => `${dir.replace(/[\\/]+$/, "")}/${name}`;
 
-export function RemoveDialog({ torrents, deleteData: initial = false, onClose, onRemoved }: RemoveDialogProps) {
+export function RemoveDialog({ torrents: original, deleteData: initial = false, onClose, onRemoved }: RemoveDialogProps) {
   const { t } = useUi();
   const [deleteData, setDeleteData] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // A retry starts at the first failed item. Preserve Undo even if the user cancels the rest.
+  const [progress, setProgress] = useState<{ count: number; undo: Restorable[] }>({ count: 0, undo: [] });
+  const torrents = original.slice(progress.count);
+  const close = () => {
+    if (busy) return;
+    if (progress.count) onRemoved(progress.undo, original.slice(0, progress.count));
+    else onClose();
+  };
+
   const remove = async () => {
     if (busy) return;
     setBusy(true);
+    setError(null);
     // Magnets must be read before removal; a torrent without one simply can't be undone.
     const uris = deleteData ? [] : await Promise.all(torrents.map((x) => api.magnet(x.id).catch(() => null)));
-    const restorable: Restorable[] = [];
+    const restorable = [...progress.undo];
     for (const [i, torrent] of torrents.entries()) {
       try {
         await api.remove(torrent.id, deleteData);
       } catch (e) {
         setError(t("remove.failed", { name: torrent.name, error: e instanceof Error ? e.message : String(e) }));
-        // The dialog stays open on the error; torrents removed before it stay removed (the list poll shows that).
+        setProgress({ count: progress.count + i, undo: restorable });
         setBusy(false);
         return;
       }
       const uri = uris[i];
       if (uri) restorable.push({ name: torrent.name, uri, savePath: torrent.savePath });
     }
-    onRemoved(restorable);
+    onRemoved(restorable, original);
   };
 
   const wanted = torrents.reduce((sum, x) => sum + x.wantedSize, 0);
@@ -55,16 +65,16 @@ export function RemoveDialog({ torrents, deleteData: initial = false, onClose, o
     <Modal
       title={
         <>
-          <Trash2 size={16} className="mr-2" /> {t("remove.title")}
+          <Trash2 size={16} className="mr-2" /> {torrents.length === 1 ? t("remove.title") : t("remove.multiple", { n: torrents.length })}
         </>
       }
-      onClose={onClose}
+      onClose={close}
       confirm
       // Return removes only when the files are kept; with "delete files" on, no button is the default.
       onReturn={deleteData ? undefined : () => void remove()}
       footer={
         <>
-          <button className={buttonClass} onClick={onClose} data-autofocus={initial || undefined}>
+          <button className={buttonClass} onClick={close} disabled={busy} data-autofocus={initial || undefined}>
             {t("common.cancel")}
           </button>
           <button className={deleteData ? dangerButtonClass : primaryButtonClass} onClick={remove} disabled={busy} data-autofocus={!initial || undefined}>
@@ -75,13 +85,13 @@ export function RemoveDialog({ torrents, deleteData: initial = false, onClose, o
     >
       <ul data-selectable className="mb-4 max-h-40 overflow-y-auto text-ui-text">
         {torrents.map((torrent) => (
-          <li key={torrent.id} className="break-all">
+          <li key={torrent.id} className="break-all" dir="auto">
             {torrent.name}
           </li>
         ))}
       </ul>
       <label className={`flex cursor-pointer items-center gap-2 ${deleteData ? "text-ui-red" : "text-ui-text-2"}`}>
-        <input type="checkbox" className="accent-ui-red" checked={deleteData} onChange={(e) => setDeleteData(e.target.checked)} />
+        <input type="checkbox" disabled={busy} className="accent-ui-red" checked={deleteData} onChange={(e) => setDeleteData(e.target.checked)} />
         {t("remove.alsoData")}
       </label>
       {deleteData && (
@@ -97,7 +107,7 @@ export function RemoveDialog({ torrents, deleteData: initial = false, onClose, o
         </div>
       )}
       {error && (
-        <p role="alert" className="mt-3 text-xs text-ui-red">
+        <p role="alert" className="mt-3 break-words text-xs text-ui-red">
           {error}
         </p>
       )}

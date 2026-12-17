@@ -23,17 +23,29 @@ export function usePolled<T>(fetch: () => Promise<T>, ms: number, opts: PollOpti
   onError.current = opts.onError;
   const key = opts.key;
 
+  // A slow poll must not overwrite a newer manual refresh or a different detail page.
+  const pending = useRef<{ started: number } | null>(null);
   const reload = useCallback(async () => {
+    const request = { started: Date.now() };
+    pending.current = request;
     try {
       const data = await fetch();
+      if (pending.current !== request) return;
       setState({ key, data, error: null });
     } catch (e) {
+      if (pending.current !== request) return;
       setState((s) => ({ key, data: s.key === key ? s.data : null, error: toApiError(e) }));
       onError.current?.(e);
+    } finally {
+      if (pending.current === request) pending.current = null;
     }
   }, [fetch, key]);
 
-  usePoll(reload, ms, opts.enabled ?? true, key);
+  useEffect(() => () => { pending.current = null; }, [key, opts.enabled]);
+  usePoll(() => {
+    // A hung endpoint must not block subsequent polls forever.
+    if (!pending.current || Date.now() - pending.current.started > 30_000) void reload();
+  }, ms, opts.enabled ?? true, key);
   const fresh = state.key === key;
   return { data: fresh ? state.data : null, error: fresh ? state.error : null, reload };
 }

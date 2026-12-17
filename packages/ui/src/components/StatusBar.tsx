@@ -21,8 +21,15 @@ export function StatusBar({ shown, total, inTab, lensActive, engine, engineError
       ? t("status.matchNone", { m: total, k: inTab })
       : t(lensActive ? "status.matchLens" : "status.match", { n: shown, m: total });
   return (
-    <footer className="flex h-[36px] shrink-0 items-center gap-[12px] border-t border-ui-border bg-ui-chrome px-[16px] font-code text-[10px] text-ui-text-3">
-      <span className="truncate">{counts}</span>
+    <footer className="flex h-[36px] shrink-0 items-center gap-[8px] border-t border-ui-border bg-ui-chrome-2 px-[12px] sm:gap-[12px] sm:px-[16px] text-[11px] tabular-nums text-ui-text-3">
+      {engineError ? (
+        <span className="truncate">{t("list.loadFailed")}</span>
+      ) : (
+        <>
+          <span className="sr-only sm:not-sr-only sm:truncate" title={counts}>{counts}</span>
+          <span className="whitespace-nowrap sm:hidden" aria-hidden="true" title={counts}>{shown} / {total}</span>
+        </>
+      )}
       <span className="flex-1" />
       {engine && (
         <span className="flex items-center gap-[6px] whitespace-nowrap" title={engineError ?? undefined}>
@@ -30,7 +37,7 @@ export function StatusBar({ shown, total, inTab, lensActive, engine, engineError
           {engine} · {engineError ? t("status.engineDown") : t("status.engineOk")}
         </span>
       )}
-      <span className="whitespace-nowrap">{t("status.free", { size: stats?.diskFree == null ? "—" : bytes(stats.diskFree) })}</span>
+      <span className={engineError ? "hidden whitespace-nowrap sm:inline" : "whitespace-nowrap"}>{t("status.free", { size: stats?.diskFree == null ? "—" : bytes(stats.diskFree) })}</span>
     </footer>
   );
 }
